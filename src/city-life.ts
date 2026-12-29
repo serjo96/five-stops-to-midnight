@@ -109,9 +109,6 @@ export function drawCityLife(
     g.restore();
   }
 
-  const people = art["vienna-people"] ?? art["riverside-people"];
-  const cell = people.width / 4;
-  const rowHeight = people.height / 4;
   function pedestrian(
     row: number,
     x: number,
@@ -121,6 +118,9 @@ export function drawCityLife(
     walking: boolean,
   ) {
     if (!visible(x, 36)) return;
+    const people = art["vienna-people"] ?? art["riverside-people"];
+    const cell = people.width / 4;
+    const rowHeight = people.height / 4;
     const step = art.terraces
       ? Math.floor(Math.abs(x) / (h * 0.085))
       : Math.floor(time * (3.2 + row * 0.24) + row);
