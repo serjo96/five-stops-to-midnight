@@ -1,0 +1,631 @@
+import "./style.css";
+import { createCafe, freeTable } from "./cafe";
+import { loadCityLife } from "./city-life";
+import { createArrival } from "./arrival";
+import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
+import { resetVienna } from "./vienna";
+import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, startStreet, stopStreet } from "./wheel-sound";
+import { route, pyongyang } from "./city";
+import { createScene } from "./scene";
+import { hotel, loadBangkokArt } from "./bangkok";
+
+const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const dialog = get<HTMLDialogElement>("#postcard");
+const letter = get<HTMLDialogElement>("#home-letter");
+const action = get("#action");
+const coffee = get("#coffee");
+const table = get("#coffee-table");
+const sound = get<HTMLButtonElement>("#sound");
+sound.onclick = () => {
+  const enabled = toggleSound();
+  if (index === 0 && !finished) {
+    if (enabled) startIntro();
+    else pauseIntro();
+  }
+  const cityId = route[index].id;
+  if (enabled && (cityId === "vienna" || cityId === "pyongyang")) startCityMusic(cityId);
+  if (enabled && route[index].id === "bangkok") startStreet();
+  if (route[index].id === "beijing") {
+    if (enabled) startBeijing();
+    else stopBeijing();
+  }
+  sound.setAttribute("aria-pressed", String(enabled));
+  sound.textContent = enabled ? "🔊" : "🔇";
+};
+const future = get<HTMLButtonElement>("#future");
+const journey = get<HTMLDialogElement>("#journey");
+const wheel = get("#wheel");
+const spin = get<HTMLButtonElement>("#spin");
+const result = get("#result");
+const countries = [
+  { name: "Китай", flag: "cn" },
+  { name: "Япония", flag: "jp" },
+  { name: "Южная Корея", flag: "kr" },
+  { name: "Тайвань", flag: "tw" },
+  { name: "Таиланд", flag: "th" },
+  { name: "Вьетнам", flag: "vn" },
+  { name: "Филиппины", flag: "ph" },
+];
+const sector = 360 / countries.length;
+let rotation = 0;
+countries.forEach((country, i) => {
+  const label = document.createElement("span");
+  const flag = document.createElement("canvas");
+  flag.width = 40;
+  flag.height = 30;
+  const image = new Image();
+  image.onload = () => flag.getContext("2d")!.drawImage(image, 0, 0, 40, 30);
+  image.src = `./art/${country.flag}.svg`;
+  flag.setAttribute("role", "img");
+  flag.setAttribute("aria-label", country.name);
+  flag.title = country.name;
+  flag.addEventListener("pointerenter", () => {
+    if (!spin.disabled) result.textContent = country.name;
+  });
+  flag.addEventListener("pointerleave", (event) => {
+    if (!spin.disabled && event.pointerType === "mouse") result.textContent = winner;
+  });
+  flag.addEventListener("pointerup", (event) => {
+    if (!spin.disabled && event.pointerType !== "mouse") result.textContent = country.name;
+  });
+  label.append(flag);
+  label.style.transform = `rotate(${i * sector}deg)`;
+  wheel.append(label);
+  for (let pin = 0; pin < 4; pin++) {
+    const peg = document.createElement("i");
+    peg.style.transform = `rotate(${(i + pin / 4 - 0.5) * sector}deg)`;
+    wheel.append(peg);
+  }
+});
+let winner = "";
+future.onclick = () => {
+  prepareSound();
+  release();
+  journey.showModal();
+};
+get("#wheel-close").onclick = () => journey.close();
+journey.addEventListener("close", stopSound);
+spin.onclick = async () => {
+  if (spin.disabled) return;
+  prepareSound();
+  stopSound();
+  spin.disabled = true;
+  result.textContent = "";
+  const selected = Math.floor(Math.random() * countries.length);
+  const target = (360 - selected * sector) % 360;
+  const end = rotation + 5 * 360 + (target - rotation % 360 + 360) % 360;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const timing = { duration: 5100, easing: "cubic-bezier(.15,.58,.17,1)" };
+    const pegAngle = sector / 4;
+    const ticks = [];
+    const count = Math.round((end - rotation) / pegAngle);
+    for (let i = 0; i <= count; i++) {
+      const offset = i / count;
+      ticks.push({ offset, transform: "rotate(0deg)" });
+      if (i < count)
+        ticks.push({ offset: offset + 0.38 / count, transform: "rotate(17deg)" });
+    }
+    get(".needle").animate(ticks, timing);
+    const animation = wheel.animate(
+      [{ transform: `rotate(${rotation}deg)` }, { transform: `rotate(${end}deg)` }],
+      timing,
+    );
+    let lastPeg = 0;
+    function checkPeg() {
+      const progress = animation.effect?.getComputedTiming().progress;
+      if (progress == null || animation.playState === "finished") return;
+      const peg = Math.floor(progress * count + 0.5);
+      if (peg > lastPeg && journey.open) playSound("click");
+      lastPeg = peg;
+      requestAnimationFrame(checkPeg);
+    }
+    requestAnimationFrame(checkPeg);
+    await animation.finished;
+  }
+  rotation = target;
+  wheel.style.transform = `rotate(${rotation}deg)`;
+  winner = countries[selected].name;
+  result.textContent = winner;
+  if (journey.open) playSound("bell");
+  spin.textContent = "Крутить ещё раз";
+  spin.disabled = false;
+};
+const entry = get<HTMLButtonElement>("#hotel-entry");
+const bar = get<HTMLDialogElement>("#firefly");
+const toast = get<HTMLButtonElement>("#toast");
+const greeting = get("#greeting");
+entry.style.top = (hotel.bottom - hotel.height) / 450 * 100 + "%";
+entry.style.height = hotel.height / 450 * 100 + "%";
+entry.onclick = () => {
+  release();
+  get(".bar-room").classList.remove("toasting");
+  greeting.textContent = "Servus!";
+  get(".bar-caption").textContent = "Он замечает нас и поднимает бокал.";
+  toast.disabled = false;
+  bar.showModal();
+  stopStreet();
+  startJazz();
+  const pan = get(".bar-pan");
+  pan.scrollLeft = pan.scrollWidth - pan.clientWidth;
+};
+toast.onclick = () => {
+  playSound("glass");
+  get(".bar-room").classList.add("toasting");
+  greeting.textContent = "Prost!";
+  get(".bar-caption").textContent = "Мы чокаемся. На миг звон бокалов слышнее контрабаса.";
+  toast.disabled = true;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    greeting.animate([{ transform: "translateY(5px)", opacity: 0.3 }, { transform: "translateY(0)", opacity: 1 }], 400);
+};
+get("#bar-exit").onclick = () => bar.close();
+bar.addEventListener("close", () => {
+  stopJazz();
+  startStreet();
+});
+const hint = get("#hint");
+const collection = get("#collection");
+const returnAlbum = get("#return-album");
+const visit = get<HTMLButtonElement>("#visit");
+const held = new Set<string>();
+const release = () => held.clear();
+const collected = new Set<string>();
+let index = 0;
+let finished = false;
+try {
+  for (const city of route) {
+    if (localStorage.getItem("five-stops:" + city.id) === "1")
+      collected.add(city.id);
+  }
+  finished = collected.size === route.length && localStorage.getItem("five-stops:home") === "1";
+  const saved = localStorage.getItem("five-stops:stop");
+  const stop = route.findIndex((city) => city.id === saved);
+  if (
+    stop > 0 &&
+    route.slice(0, stop).every((city) => collected.has(city.id))
+  ) {
+    index = stop;
+  }
+} catch {}
+const count = () => (get("b").textContent = collected.size + "/5");
+count();
+function showCard(card: (typeof route)[number], message: string) {
+  get("#album-restart").hidden = true;
+  collection.hidden = true;
+  returnAlbum.hidden = true;
+  const img = get<HTMLImageElement>("figure img");
+  img.src = "./art/" + card.art.card;
+  img.alt = "Открытка · " + card.name;
+  get("figcaption").textContent = card.name;
+  get("#postcard p").textContent = message;
+  get("figure").hidden = false;
+}
+function openDialog(title: string) {
+  release();
+  get("#postcard h2").textContent = title;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+let destinationIndex = -1;
+const travelHint = get("#travel-hint");
+function setDestination(target: number) {
+  destinationIndex = target;
+  visit.hidden = target < 0 || target === index;
+  travelHint.hidden = visit.hidden;
+  if (!visit.hidden) {
+    const label = "Перейти в город " + route[target].name;
+    visit.setAttribute("aria-label", label);
+    visit.title = label;
+    travelHint.textContent = "Нажми на открытку, чтобы перейти в город";
+  }
+}
+function showAlbum() {
+  collection.replaceChildren();
+  const cards = route.filter((city) => collected.has(city.id));
+  collection.hidden = !cards.length;
+  get("#album-restart").hidden = !cards.length;
+  get("figure").hidden = true;
+  returnAlbum.hidden = true;
+  setDestination(-1);
+  get("#postcard p").textContent = cards.length
+    ? "Нажми на открытку, чтобы вернуться в город."
+    : "Пройди до правого края улицы и открой светящуюся открытку.";
+  for (const city of cards) {
+    const tile = document.createElement("div");
+    const card = document.createElement("button");
+    const image = new Image();
+    image.src = "./art/" + city.art.card;
+    image.alt = "";
+    const current = city === route[index];
+    card.append(image, city.name + (current ? " · Здесь" : " ↗"));
+    card.setAttribute("aria-current", String(current));
+    card.onclick = () => current ? dialog.close() : visitCity(route.indexOf(city));
+    const memory = document.createElement("span");
+    memory.textContent = city.message;
+    card.append(memory);
+    tile.append(card);
+    collection.append(tile);
+  }
+  openDialog("Мои открытки");
+}
+let visitCity: (destination: number) => void;
+get("#album").onclick = returnAlbum.onclick = showAlbum;
+get("#back").onclick = get("#close").onclick = () => dialog.close();
+window.addEventListener("blur", release);
+window.addEventListener("keydown", (e) => {
+  if (journey.open || letter.open || bar.open || dialog.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code))
+    held.add(e.code);
+  if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
+  else if (e.code === "KeyE" && !coffee.hidden) coffee.click();
+  if (e.code === "KeyE" && !action.hidden) action.click();
+});
+window.addEventListener("keyup", (e) => held.delete(e.code));
+document.querySelectorAll<HTMLButtonElement>("nav button").forEach((el, i) => {
+  const code = "touch" + i;
+  el.addEventListener("pointerdown", (e) => {
+    el.setPointerCapture(e.pointerId);
+    held.add(code);
+  });
+  el.addEventListener("lostpointercapture", () => held.delete(code));
+});
+async function loadCity(city: (typeof route)[number]) {
+  const art = {} as Record<keyof typeof city.art, HTMLImageElement>;
+  const life = await loadCityLife(city.id);
+  const extra = city.id === "bangkok" ? await loadBangkokArt() : undefined;
+  await Promise.all(
+    (Object.keys(city.art) as (keyof typeof art)[]).map(async (key) => {
+      if (city.id === "beijing" && key === "tree") return;
+      const image = new Image();
+      image.src = "./art/" + city.art[key];
+      await image.decode();
+      art[key] = image;
+    }),
+  );
+  return createScene(get<HTMLCanvasElement>("canvas"), city, art, extra, life);
+}
+async function run() {
+  let draw: Awaited<ReturnType<typeof loadCity>>;
+  let x = 0,
+    face = 1,
+    steps = 0,
+    last = performance.now();
+  const cafe = createCafe();
+  table.onclick = coffee.onclick = () => {
+    release();
+    cafe.interact();
+    x = freeTable;
+    hint.hidden = true;
+  };
+  let walkingHome = false;
+  let stage = 0;
+  let pauseAtBench = 0;
+  let opening = false;
+  let discoveryUntil = 0;
+  let destinationUntil = 0;
+  const speech = get("#midnight");
+  const arrival = createArrival(speech);
+  const markers: HTMLButtonElement[] = [];
+  let traveling = false;
+  const curtain = get("#curtain");
+  async function fadeTo(dark: boolean) {
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : dark ? 650 : 850;
+    const target = dark ? 1 : 0;
+    fadeSound(1 - target, duration);
+    curtain.hidden = false;
+    const start = performance.now();
+    await new Promise<void>((resolve) => {
+      function frame(now: number) {
+        const progress = duration ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+        const opacity = dark ? progress : 1 - progress;
+        curtain.style.opacity = String(opacity);
+        dialog.style.opacity = String(1 - opacity);
+        dialog.style.setProperty("--shade", String(1 - opacity));
+        if (progress < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+    if (!dark) {
+      curtain.hidden = true;
+      dialog.style.removeProperty("opacity");
+      dialog.style.removeProperty("--shade");
+    }
+  }
+  let dialogVersion = 0;
+  dialog.addEventListener("close", () => dialogVersion++);
+  async function travel(destination: number) {
+    if (traveling || !route[destination]) return;
+    if (destination === 0 && collected.size === route.length) prepareSound();
+    traveling = true;
+    const version = dialogVersion;
+    visit.disabled = true;
+    try {
+      const scene = await loadCity(route[destination]);
+      if (!dialog.open || version !== dialogVersion) return;
+      await fadeTo(true);
+      if (!dialog.open || version !== dialogVersion) return;
+      draw = scene;
+      const arrivingHome = destination === 0 && collected.size === route.length && (route[index] === pyongyang || !finished);
+      if (arrivingHome) finished = true;
+      index = destination;
+      try {
+        if (arrivingHome) localStorage.setItem("five-stops:home", "1");
+        localStorage.setItem("five-stops:stop", route[index].id);
+      } catch {}
+      dialog.close();
+      enterCity();
+
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    } catch {
+      get("#postcard p").textContent = "Не удалось загрузить город. Попробуй ещё раз.";
+    } finally {
+      if (!curtain.hidden) await fadeTo(false);
+      traveling = false;
+      visit.disabled = false;
+    }
+  }
+  visitCity = travel;
+  visit.onclick = () => travel(destinationIndex);
+  function showLetter() {
+    release();
+    letter.showModal();
+  }
+  for (const city of route) {
+    const button = document.createElement("button");
+    const image = new Image();
+    image.src = "./art/" + city.art.card;
+    image.alt = city.name;
+    button.append(image);
+    button.title = city.name;
+    button.onclick = () => {
+      letter.close();
+      showCard(city, city.message);
+      setDestination(route.indexOf(city));
+      returnAlbum.hidden = false;
+      openDialog("Мои открытки");
+    };
+    get("#keepsakes").append(button);
+  }
+  get("#home-back").onclick = () => letter.close();
+  const restart = get<HTMLDialogElement>("#restart-confirm");
+  get("#album-restart").onclick = get("#restart").onclick = () => restart.showModal();
+  get("#cancel-restart").onclick = () => restart.close();
+  get("#confirm-restart").onclick = async () => {
+    if (traveling) return;
+    traveling = true;
+    let scene: Awaited<ReturnType<typeof loadCity>>;
+    try {
+      scene = await loadCity(route[0]);
+    } catch {
+      get("#restart-confirm p").textContent = "Не удалось загрузить Москву. Попробуй ещё раз.";
+      return;
+    } finally {
+      traveling = false;
+    }
+    if (!restart.open) return;
+    draw = scene;
+    restart.close();
+    dialog.close();
+    letter.close();
+    collected.clear();
+    finished = false;
+    index = 0;
+    try {
+      for (const city of route) localStorage.removeItem("five-stops:" + city.id);
+      localStorage.removeItem("five-stops:home");
+      localStorage.removeItem("five-stops:stop");
+    } catch {}
+    count();
+    winner = result.textContent = "";
+    rotation = 0;
+    wheel.style.transform = "";
+    spin.textContent = "Крутить колесо";
+    hint.hidden = false;
+    enterCity();
+  };
+  function enterCity() {
+    const city = route[index];
+    cafe.reset();
+    coffee.hidden = table.hidden = true;
+    for (const marker of markers) marker.remove();
+    markers.length = 0;
+    const destinationIndex = (index + 1) % route.length;
+    const destination = route[destinationIndex];
+    const home = finished && index === 0;
+    opening = index === 0 && !home;
+    discoveryUntil = 0;
+    destinationUntil = 0;
+    resetIntro();
+    speech.textContent = opening ? city.message.replace("… ", "…\n") : "Вот и полночь…";
+    speech.classList.toggle("intro", opening);
+    stopSound();
+    stopMoscow();
+    stage = home ? 1 : 0;
+    pauseAtBench = 0;
+    speech.hidden = true;
+    stopStreet();
+    resetVienna();
+    stopCityMusic();
+    stopBeijing();
+    const beijing = city.id === "beijing";
+    const vienna = city.id === "vienna";
+    const riverside = city.id === "pyongyang";
+    const bangkok = city.id === "bangkok";
+    arrival.finish();
+    if (bangkok) {
+      hint.hidden = false;
+      arrival.start();
+    }
+    sound.hidden = !home && !opening && !bangkok && !vienna && !beijing && !riverside;
+    if (beijing) {
+      const activate = () => {
+        if (route[index].id === "beijing") startBeijing();
+      };
+      activate();
+      window.addEventListener("pointerdown", activate, { once: true });
+      window.addEventListener("keydown", activate, { once: true });
+    }
+    if (opening) {
+      const activate = () => {
+        if (index === 0 && !finished) startIntro();
+      };
+      activate();
+      window.addEventListener("pointerdown", activate, { once: true });
+      window.addEventListener("keydown", activate, { once: true });
+    }
+    if (vienna || riverside) {
+      const activate = () => {
+        if (route[index] === city) startCityMusic(vienna ? "vienna" : "pyongyang");
+      };
+      activate();
+      window.addEventListener("pointerdown", activate, { once: true });
+      window.addEventListener("keydown", activate, { once: true });
+    }
+    if (bangkok) {
+      const activate = () => {
+        if (route[index].id === "bangkok" && !bar.open) startStreet();
+      };
+      if (traveling) activate();
+      else {
+        window.addEventListener("pointerdown", activate, { once: true });
+        window.addEventListener("keydown", activate, { once: true });
+      }
+    }
+    if (home) {
+      const enable = () => {
+        if (finished && index === 0) {
+          prepareSound();
+          startMoscow(stage);
+        }
+      };
+      startMoscow(stage);
+      window.addEventListener("pointerdown", enable, { once: true });
+      window.addEventListener("keydown", enable, { once: true });
+    }
+    walkingHome = home;
+    if (home) hint.hidden = true;
+    x = city.start;
+    steps = 0;
+    face = 1;
+    action.hidden = true;
+    action.style.setProperty(
+      "--picture",
+      'url("./art/' + (home ? city : destination).art.card + '")',
+    );
+    document.body.dataset.city = city.id;
+    get("h1").textContent = city.name;
+    get("small").textContent = home ? "1 января 2027 · Полночь" : city.subtitle;
+    action.setAttribute("aria-label", home ? "Прочитать новогоднее письмо" : "Открыть открытку");
+    document.title = "Five Stops to Midnight · " + city.name;
+    action.onclick = () => {
+      if (home) return showLetter();
+      collected.add(city.id);
+      try {
+        localStorage.setItem("five-stops:" + city.id, "1");
+      } catch {}
+      count();
+      showCard(destination, index === 0 ? city.message : city.name + " · открытка в альбоме");
+      setDestination(destinationIndex);
+      openDialog(destinationIndex === 0 ? "Домой, в Москву" : "Следующая остановка");
+    };
+  }
+  enterCity();
+  draw = await loadCity(route[index]);
+  function tick(now: number) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const paused = traveling || journey.open || letter.open || bar.open || dialog.open;
+    if (!paused) arrival.advance(dt);
+    if (!paused) pauseAtBench = Math.max(0, pauseAtBench - dt);
+    if (!paused && route[index].id === "vienna") cafe.update(dt);
+    const dir = paused || cafe.seated || arrival.active || pauseAtBench > 0 ? 0 : walkingHome ? 1 :
+      Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
+      Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
+    const prev = x;
+    const end = route[index].width - 76;
+    x = Math.max(28, Math.min(end, x + dir * 108 * dt));
+    if (stage === 1 && x >= (route[index].start + end) / 2) {
+      stage = 2;
+      startMoscow(stage);
+    }
+    const bench = route[index].benches[1];
+    if (stage === 2 && x >= bench) {
+      x = bench;
+      stage = 3;
+      pauseAtBench = 3.6;
+      startMoscow(stage);
+    }
+    if (opening && x !== prev) {
+      opening = false;
+      speech.textContent = "Может, впереди меня ждут новые открытия…";
+      discoveryUntil = now + 6000;
+    }
+    if (discoveryUntil && now >= discoveryUntil) {
+      speech.textContent = "Так, на Пхукете я уже была. А вот столицу Таиланда ещё не видела. Кажется, самое время начать год с неё!";
+      discoveryUntil = 0;
+      destinationUntil = now + 7000;
+    }
+    if (!arrival.active)
+      speech.hidden = !opening && !discoveryUntil && now >= destinationUntil && pauseAtBench <= 0;
+    if (x === end) walkingHome = false;
+    if (dir) {
+      face = dir;
+      hint.hidden = true;
+    }
+    steps += Math.abs(x - prev);
+    const pos = draw(
+      x,
+      face,
+      x === prev ? 0 : steps,
+      now / 1000,
+      paused ? 0 : dt,
+      !entry.hidden && entry.matches(":hover, :focus-visible"),
+      finished && index === 0,
+      stage >= 2,
+      cafe,
+      !table.hidden && table.matches(":hover, :focus-visible"),
+    );
+    const tableVisible = !paused && route[index].id === "vienna" &&
+      pos.tableX > 0 && pos.tableX < innerWidth;
+    table.hidden = !tableVisible || cafe.seated;
+    table.style.left = pos.tableX + "px";
+    table.style.setProperty("--label-shift", Math.max(85 - pos.tableX, Math.min(0, innerWidth - 85 - pos.tableX)) + "px");
+    coffee.hidden = !tableVisible || !cafe.seated;
+    if (!coffee.hidden) {
+      coffee.textContent = cafe.label;
+      coffee.style.left = Math.max(92, Math.min(innerWidth - 92, pos.tableX)) + "px";
+    }
+    pos.points.forEach((point, i) => {
+      if (!markers[i]) {
+        const button = document.createElement("button");
+        button.dataset.point = point.name;
+        button.setAttribute("aria-label", point.name);
+        button.onclick = () => button.focus();
+        document.body.append(button);
+        markers.push(button);
+      }
+      const marker = markers[i];
+      marker.hidden = point.x < 12 || point.x > innerWidth - 12 || paused;
+      marker.style.left = point.x + "px";
+      marker.style.top = point.y + "px";
+      marker.style.width = point.width + "px";
+      marker.style.height = point.height + "px";
+    });
+    if (!speech.hidden) {
+      const margin = speech.offsetWidth / 2 + 8;
+      speech.style.left = Math.max(margin, Math.min(innerWidth - margin, pos.heroX)) + "px";
+    }
+    entry.hidden = !pos.hotelWidth || pos.hotelX + pos.hotelWidth / 2 < 0 || pos.hotelX - pos.hotelWidth / 2 > innerWidth;
+    entry.style.left = pos.hotelX + "px";
+    entry.style.width = pos.hotelWidth + "px";
+    const cardMargin = Math.max(27, innerHeight * 0.0425) + 4;
+    action.hidden = (finished && index === 0 && x < end) || pos.cardX > innerWidth - cardMargin;
+    action.style.left = pos.cardX + "px";
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+run().catch(
+  () => (hint.textContent = "Не удалось загрузить сцену. Обновите страницу."),
+);

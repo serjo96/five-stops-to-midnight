@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>Five Stops to Midnight · Москва</title>
+  </head>
+  <body>
+    <canvas
+      aria-label="Прогулка по набережной. Стрелки или A и D для ходьбы, E у открытки."
+    ></canvas>
+    <button id="hotel-entry" aria-label="Войти в Firefly Jazz Bar" hidden><span>Войти ↗</span></button>
+    <div id="midnight" hidden>Вот и полночь…</div>
+    <section id="phone" aria-label="Телефон героини" hidden>
+      <div class="phone-body">
+        <div class="phone-title">ChatGPT <button type="button">Пропустить</button></div>
+        <div class="conversation" aria-live="polite">
+          <div class="prompt"></div>
+          <div class="answer" hidden></div>
+          <div class="answer" hidden></div>
+          <div class="answer" hidden></div>
+          <div class="typing" hidden>•••</div>
+        </div>
+      </div>
+    </section>
+    <header>
+      <div>
+        <h1></h1>
+        <small>31 декабря 2026</small>
+      </div>
+      <button id="sound" hidden aria-label="Звук" aria-pressed="true">🔊</button>
+      <button id="album">
+        <svg
+          viewBox="0 0 24 18"
+          width="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M1 1H23V17H1Z M2 3L12 10 22 3" /></svg
+        ><span>Открытки</span><b></b>
+      </button>
+    </header>
+    <div id="hint"><kbd>←</kbd><kbd>→</kbd> Идти</div>
+    <nav>
+      <button aria-label="Влево">←</button
+      ><button aria-label="Вправо">→</button>
+    </nav>
+    <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть за столик</span></button>
+    <button id="coffee" hidden></button>
+    <button id="action" aria-label="Открыть открытку" hidden></button>
+    <dialog id="journey" aria-labelledby="question">
+      <button id="wheel-close" aria-label="Закрыть">×</button>
+      <h2 id="question">Куда поедешь первым делом<br />в 2027 году?</h2>
+      <div class="roulette">
+        <div id="wheel"></div>
+        <div class="needle"></div>
+        <div class="hub" aria-hidden="true">✦</div>
+      </div>
+      <p id="result" aria-live="polite"></p>
+      <button id="spin">Крутить колесо</button>
+    </dialog>
+    <dialog id="postcard">
+      <button id="close" aria-label="Закрыть">×</button>
+      <h2></h2>
+      <div id="collection" hidden></div>
+      <figure>
+        <img />
+        <figcaption></figcaption>
+        <button id="visit" hidden aria-label="Перейти в город">
+          <span aria-hidden="true">↗</span>
+        </button>
+      </figure>
+      <p></p>
+      <small id="travel-hint" hidden></small>
+      <button id="return-album" hidden>← Все открытки</button>
+      <button id="back">Вернуться к прогулке</button>
+      <button id="album-restart" hidden>Начать заново</button>
+    </dialog>
+    <dialog id="home-letter" aria-labelledby="letter-heading">
+      <small>Москва · 1 января 2027</small>
+      <h2 id="letter-heading">С Новым 2027 годом!</h2>
+      <p>Помнишь, как в Бангкоке мы подняли бокалы и кто-то сказал «Prost!»? В эту полночь я снова хочу чокнуться с тобой.</p>
+      <p>Пусть в новом году у нас будет вечер, когда можно сесть в первый попавшийся трамвай, выйти у красивого кафе и никуда не спешить. Я хочу провести его с тобой.</p>
+      <div id="keepsakes" aria-label="Пять собранных открыток"></div>
+      <button id="future" aria-haspopup="dialog">2027…</button>
+      <button id="home-back">На набережную</button>
+      <button id="restart">Начать заново</button>
+    </dialog>
+    <dialog id="restart-confirm" aria-labelledby="restart-title">
+      <h2 id="restart-title">Начать заново?</h2>
+      <p>Альбом очистится, и путешествие начнётся в Москве.</p>
+      <button id="cancel-restart">Отмена</button>
+      <button id="confirm-restart">Начать заново</button>
+    </dialog>
+    <dialog id="firefly" aria-labelledby="bar-name">
+      <div class="bar-head"><div><small>Sindhorn Kempinski · Бангкок</small><h2 id="bar-name">Firefly Jazz Bar</h2></div><button id="bar-exit">← На улицу</button></div>
+      <div class="bar-pan"><div class="bar-room">
+        <img src="./art/firefly.webp" loading="lazy" alt="Джазовый ансамбль, золото люстры и зелёная тайская картина. Мы вчетвером за изумрудной стойкой." />
+        <span id="greeting" lang="de-AT">Servus!</span>
+      </div></div>
+      <div class="bar-foot"><div class="bar-caption" aria-live="polite">Он замечает нас и поднимает бокал.</div><button id="toast">Поднять бокал 🥂</button></div>
+    </dialog>
+    <div id="curtain" hidden aria-hidden="true"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
