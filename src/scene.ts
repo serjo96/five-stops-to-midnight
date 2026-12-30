@@ -113,7 +113,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, showFireworks: boolean, cafe: Cafe, tableHighlight: boolean) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean) => {
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
     const H = 450;
     if (canvas.width !== W * 2 || canvas.height !== H * 2) {
@@ -167,6 +167,29 @@ export function createScene(
         g.drawImage(a.path, Math.floor(tile), 250, 476, 201);
     } else {
       g.drawImage(a.sky, -Math.round(sx), 0, 950, winter ? 380 : 450);
+      if (home) {
+        const starX = 541.5 - Math.round(sx);
+        const shimmer = reducedMotion.matches ? 0 : t * 0.9;
+        g.save();
+        g.translate(starX, 16);
+        // A travelling highlight on the ruby facets, confined to the spire.
+        for (let i = 0; i < 5; i++) {
+          g.rotate(Math.PI * 0.4);
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(-1.1, -1.5);
+          g.lineTo(0, -4.5);
+          g.lineTo(1.1, -1.5);
+          g.closePath();
+          const glint = (1 + Math.cos(shimmer - i * 1.26)) / 2;
+          g.fillStyle = `rgb(${165 + 57 * glint}, ${25 + 26 * glint}, 51)`;
+          g.fill();
+          g.strokeStyle = "#c78d50";
+          g.lineWidth = 0.45;
+          g.stroke();
+        }
+        g.restore();
+      }
     }
     if (beijing) {
       g.save();
@@ -214,7 +237,7 @@ export function createScene(
       }
       g.globalAlpha = 1;
     };
-    if (showFireworks) fireworks(W, t);
+    if (fireworksTime !== null) fireworks(W, fireworksTime);
     if (winter) snow(false);
     g.save();
     g.translate(-left, 0);
@@ -319,7 +342,24 @@ export function createScene(
         const treeX = c.width - 105;
         light(treeX, 395, 108, 20, "#ffb54788");
         prop(spruce, treeX, 391, 245);
-        light(treeX, 164, 33, 33, "#ffba5044");
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        const time = reducedMotion.matches ? 0 : t;
+        g.globalAlpha = 0.72 + 0.26 * Math.sin(time * 2);
+        light(treeX, 162, 32, 32, "#ffbc45");
+        light(treeX, 162, 10, 10, "#fff1a2");
+        // Ornament centres on the 293 × 400 tree artwork.
+        const ornaments = [
+          [166, 96], [139, 120], [110, 126], [91, 158], [172, 164],
+          [213, 196], [86, 205], [117, 211], [181, 229], [151, 246],
+          [78, 253], [52, 264], [144, 278], [216, 269], [47, 309],
+          [102, 325], [195, 319], [251, 312], [54, 359], [173, 357],
+        ];
+        ornaments.forEach(([x, y], i) => {
+          g.globalAlpha = 0.45 + 0.4 * Math.sin(time * 2.6 + i * 2.3);
+          light(treeX + (x - 147) * 0.6125, 146 + y * 0.6125, 9, 9, "#ffb45c");
+        });
+        g.restore();
       }
       light(c.mailbox, 396, 29, 6, "#241543cb");
       prop(a.box, c.mailbox, 397, 77);

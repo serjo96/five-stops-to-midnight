@@ -9,11 +9,26 @@
     <title>Five Stops to Midnight · Москва</title>
   </head>
   <body>
+    <dialog id="cover" aria-labelledby="title">
+      <div class="cover-art" aria-hidden="true">
+        <img src="./art/cover.webp" alt="" fetchpriority="high" />
+        <div class="eyelid"></div>
+        <div class="snow"></div>
+        <div class="breath"></div>
+        <div class="glint"></div>
+      </div>
+      <h2 id="title">Five Stops<br />to Midnight</h2>
+      <div class="cover-actions">
+        <button autofocus>Начать игру</button>
+        <button id="cover-restart" hidden>Начать заново</button>
+      </div>
+    </dialog>
     <canvas
       aria-label="Прогулка по набережной. Стрелки или A и D для ходьбы, E у открытки."
     ></canvas>
     <button id="hotel-entry" aria-label="Войти в Firefly Jazz Bar" hidden><span>Войти ↗</span></button>
     <div id="midnight" hidden>Вот и полночь…</div>
+    <div id="strike" hidden></div>
     <section id="phone" aria-label="Телефон героини" hidden>
       <div class="phone-body">
         <div class="phone-title">ChatGPT <button type="button">Пропустить</button></div>
@@ -51,7 +66,7 @@
     </nav>
     <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть за столик</span></button>
     <button id="coffee" hidden></button>
-    <button id="action" aria-label="Открыть открытку" hidden></button>
+    <button id="action" aria-label="Открыть открытку" hidden><img alt="" /></button>
     <dialog id="journey" aria-labelledby="question">
       <button id="wheel-close" aria-label="Закрыть">×</button>
       <h2 id="question">Куда поедешь первым делом<br />в 2027 году?</h2>
@@ -105,6 +120,11 @@
       <div class="bar-foot"><div class="bar-caption" aria-live="polite">Он замечает нас и поднимает бокал.</div><button id="toast">Поднять бокал 🥂</button></div>
     </dialog>
     <div id="curtain" hidden aria-hidden="true"></div>
+    <script>
+      if (location.protocol === "file:") {
+        location.replace("http://127.0.0.1:5174/");
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

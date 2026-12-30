@@ -87,9 +87,10 @@ export function toggleSound() {
     stopStreet();
     stopVienna();
     stopCityMusic();
-    for (const track of moscowTracks) track.pause();
+    for (const track of moscowTracks) track.muted = true;
   } else {
     prepareSound();
+    for (const track of moscowTracks) track.muted = false;
     resumeMoscow();
   }
   return !muted;
@@ -212,29 +213,67 @@ export function stopJazz() {
 }
 
 const moscowTracks: HTMLAudioElement[] = [];
+let snowfallGain: AudioParam | undefined;
 let activeTracks = 0;
+const snowfallFade = 6;
+
+export function snowfallWalk() {
+  const track = moscowTracks[0];
+  const arrival = (track?.duration || 41) - snowfallFade;
+  const walk = 402 / 76 / 3;
+  const time = track?.currentTime ?? 0;
+  const leg = (delay: number) => Math.max(0, Math.min(1, (time - delay) / walk));
+  const secondWalk = 16;
+  const lastWalk = arrival - walk;
+  const progress = (leg(0) + leg(secondWalk) + leg(lastWalk)) / 3;
+  const pauseStart = time < secondWalk ? walk : secondWalk + walk;
+  const pauseEnd = time < secondWalk ? secondWalk : lastWalk;
+  return { progress, pauseFraction: (time - pauseStart) / (pauseEnd - pauseStart) };
+}
 
 function resumeMoscow() {
-  if (muted) return;
-  for (const track of moscowTracks.slice(0, activeTracks)) {
+  const celebrating = activeTracks >= 3;
+  if (celebrating) moscowTracks[0].pause();
+  const playingTracks = celebrating ? moscowTracks.slice(1) : moscowTracks.slice(0, activeTracks);
+  for (const track of playingTracks) {
+    track.muted = muted;
     if (!track.ended && track.paused) void track.play().catch(() => {});
   }
 }
 
+// Bell onsets in seconds from the start of midnight.mp3.
+const strikes = [0.21, 3.91, 7.42, 10.88, 14.28, 17.63, 20.97, 24.28, 27.61, 31, 34.38, 37.71];
+
+export function midnightCount(elapsed: number) {
+  const bells = moscowTracks[1];
+  const time = bells && !bells.paused ? bells.currentTime : elapsed;
+  return strikes.filter((onset) => onset <= time).length;
+}
+
 export function startMoscow(stage: number) {
+  const firstBell = stage === 2 && activeTracks === 1;
   activeTracks = stage;
+  prepareSound();
   if (!context) return;
+  if (firstBell && snowfallGain) {
+    const now = context.currentTime;
+    snowfallGain.setValueAtTime(snowfallGain.value, now);
+    snowfallGain.linearRampToValueAtTime(0, now + snowfallFade);
+  }
   if (moscowTracks.length) return resumeMoscow();
   const tracks = [
-    { name: "moscow", volume: 0.56, loop: true },
-    { name: "fireworks", volume: 0.32, loop: true },
-    { name: "chimes", volume: 0.42, loop: false },
+    { name: "snowfall", volume: 0.456, loop: false },
+    { name: "midnight", volume: 0.336, loop: false },
+    { name: "bursts", volume: 0.256, loop: true },
+    { name: "new-year", volume: 0.42, loop: false },
   ];
   for (const { name, volume, loop } of tracks) {
     const track = new Audio("./sound/" + name + ".mp3");
+    track.preload = "auto";
     track.loop = loop;
     const gain = context.createGain();
     gain.gain.value = volume;
+    if (name === "snowfall") snowfallGain = gain.gain;
     context.createMediaElementSource(track).connect(gain).connect(master!);
     moscowTracks.push(track);
   }
@@ -248,6 +287,7 @@ export function stopMoscow() {
     track.load();
   }
   moscowTracks.length = 0;
+  snowfallGain = undefined;
   activeTracks = 0;
 }
 

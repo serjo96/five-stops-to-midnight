@@ -4,7 +4,8 @@ import { loadCityLife } from "./city-life";
 import { createArrival } from "./arrival";
 import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
 import { resetVienna } from "./vienna";
-import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, startStreet, stopStreet } from "./wheel-sound";
+import { snowfallWalk } from "./wheel-sound";
+import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, midnightCount, startStreet, stopStreet } from "./wheel-sound";
 import { route, pyongyang } from "./city";
 import { createScene } from "./scene";
 import { hotel, loadBangkokArt } from "./bangkok";
@@ -14,6 +15,19 @@ const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
 const dialog = get<HTMLDialogElement>("#postcard");
 const letter = get<HTMLDialogElement>("#home-letter");
 const action = get("#action");
+const cover = get<HTMLDialogElement>("#cover");
+const memories = [
+  [
+    "Год начался с приключений в Бангкоке. Такое и нарочно не придумаешь!",
+    "Всё вышло из-под контроля. Немного безумно… И как же было весело!",
+    "Кто бы мог подумать, что я начну открывать для себя Азию? А мне нравится!",
+  ],
+  [
+    "Я получила новый паспорт. А всё думала… Где моё место? Где я дома?",
+    "И вот я в Северной Корее, в одной из самых закрытых стран мира.",
+    "В Пхеньяне я столько расспрашивала гида, что почувствовала себя журналисткой.",
+  ],
+];
 const coffee = get("#coffee");
 const table = get("#coffee-table");
 const sound = get<HTMLButtonElement>("#sound");
@@ -253,7 +267,7 @@ get("#album").onclick = returnAlbum.onclick = showAlbum;
 get("#back").onclick = get("#close").onclick = () => dialog.close();
 window.addEventListener("blur", release);
 window.addEventListener("keydown", (e) => {
-  if (journey.open || letter.open || bar.open || dialog.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (cover.open || journey.open || letter.open || bar.open || dialog.open || e.repeat || e.ctrlKey || e.metaKey) return;
   if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code))
     held.add(e.code);
   if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
@@ -299,7 +313,8 @@ async function run() {
   };
   let walkingHome = false;
   let stage = 0;
-  let pauseAtBench = 0;
+  let midnightTime = 0;
+  const counter = get("#strike");
   let opening = false;
   let discoveryUntil = 0;
   let destinationUntil = 0;
@@ -391,7 +406,7 @@ async function run() {
   const restart = get<HTMLDialogElement>("#restart-confirm");
   get("#album-restart").onclick = get("#restart").onclick = () => restart.showModal();
   get("#cancel-restart").onclick = () => restart.close();
-  get("#confirm-restart").onclick = async () => {
+  const restartGame = async () => {
     if (traveling) return;
     traveling = true;
     let scene: Awaited<ReturnType<typeof loadCity>>;
@@ -408,6 +423,10 @@ async function run() {
     restart.close();
     dialog.close();
     letter.close();
+    resetJourney();
+    enterCity();
+  };
+  function resetJourney() {
     collected.clear();
     finished = false;
     index = 0;
@@ -422,9 +441,8 @@ async function run() {
     wheel.style.transform = "";
     spin.textContent = "Крутить колесо";
     hint.hidden = false;
-    enterCity();
-  };
-  function enterCity() {
+  }
+  function enterCity(initial = false) {
     const city = route[index];
     cafe.reset();
     coffee.hidden = table.hidden = true;
@@ -436,13 +454,16 @@ async function run() {
     opening = index === 0 && !home;
     discoveryUntil = 0;
     destinationUntil = 0;
-    resetIntro();
-    speech.textContent = opening ? city.message.replace("… ", "…\n") : "Вот и полночь…";
+    if (!initial) resetIntro();
+    speech.textContent = opening ? city.message.replace("… ", "…\n") : "Ну вот и полночь…";
     speech.classList.toggle("intro", opening);
+    speech.classList.remove("memory");
     stopSound();
     stopMoscow();
     stage = home ? 1 : 0;
-    pauseAtBench = 0;
+    midnightTime = 0;
+    counter.hidden = true;
+    counter.textContent = "";
     speech.hidden = true;
     stopStreet();
     resetVienna();
@@ -509,10 +530,7 @@ async function run() {
     steps = 0;
     face = 1;
     action.hidden = true;
-    action.style.setProperty(
-      "--picture",
-      'url("./art/' + (home ? city : destination).art.card + '")',
-    );
+    get<HTMLImageElement>("#action img").src = "./art/" + (home ? city : destination).art.card;
     document.body.dataset.city = city.id;
     get("h1").textContent = city.name;
     get("small").textContent = home ? "1 января 2027 · Полночь" : city.subtitle;
@@ -530,31 +548,92 @@ async function run() {
       openDialog(destinationIndex === 0 ? "Домой, в Москву" : "Следующая остановка");
     };
   }
-  enterCity();
-  draw = await loadCity(route[index]);
+  const start = get<HTMLButtonElement>("#cover button");
+  const newGame = get<HTMLButtonElement>("#cover-restart");
+  if (index || finished || collected.size) {
+    start.textContent = "Продолжить";
+    newGame.hidden = false;
+  }
+  cover.oncancel = (event) => event.preventDefault();
+  cover.showModal();
+  const restartFromCover = await new Promise<boolean>((resolve) => {
+    start.onclick = () => resolve(false);
+    newGame.onclick = () => restart.showModal();
+    if (!newGame.hidden) {
+      get("#confirm-restart").onclick = () => {
+        restart.close();
+        resolve(true);
+      };
+    }
+  });
+  start.disabled = newGame.disabled = true;
+  prepareSound();
+  if (restartFromCover || (!index && !finished)) startIntro();
+  draw = await loadCity(route[restartFromCover ? 0 : index]);
+  if (restartFromCover) resetJourney();
+  get("#confirm-restart").onclick = restartGame;
+  enterCity(true);
+  traveling = true;
+  cover.classList.add("opening");
+  requestAnimationFrame(() => {
+    Promise.all(cover.getAnimations().map((animation) => animation.finished)).finally(() => {
+      cover.close();
+      traveling = false;
+    });
+  });
   function tick(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const paused = traveling || journey.open || letter.open || bar.open || dialog.open;
     if (!paused) arrival.advance(dt);
-    if (!paused) pauseAtBench = Math.max(0, pauseAtBench - dt);
     if (!paused && route[index].id === "vienna") cafe.update(dt);
-    const dir = paused || cafe.seated || arrival.active || pauseAtBench > 0 ? 0 : walkingHome ? 1 :
+    const dir = paused || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 : walkingHome ? 1 :
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
     const end = route[index].width - 76;
-    x = Math.max(28, Math.min(end, x + dir * 108 * dt));
-    if (stage === 1 && x >= (route[index].start + end) / 2) {
+    x = Math.max(28, Math.min(end, x + dir * (stage ? 76 : 108) * dt));
+    const midpoint = (route[index].start + end) / 2;
+    let memory = "";
+    if (stage === 1) {
+      const start = route[index].start;
+      const { progress, pauseFraction } = snowfallWalk();
+      x = start + (midpoint - start) * progress;
+      const stop = progress * 3;
+      if (stop === 1 || stop === 2) {
+        const thoughts = memories[stop - 1];
+        memory = thoughts[Math.floor(pauseFraction * thoughts.length)];
+      }
+      if (speech.textContent !== memory) {
+        speech.textContent = memory;
+        speech.classList.toggle("memory", Boolean(memory));
+      }
+    }
+    if (stage === 1 && x >= midpoint) {
+      x = midpoint;
+      speech.textContent = "Ну вот и полночь…";
       stage = 2;
       startMoscow(stage);
     }
-    const bench = route[index].benches[1];
-    if (stage === 2 && x >= bench) {
-      x = bench;
-      stage = 3;
-      pauseAtBench = 3.6;
-      startMoscow(stage);
+    if (stage === 2) {
+      midnightTime += dt;
+      const strike = midnightCount(midnightTime);
+      if (strike && counter.textContent !== String(strike)) {
+        counter.hidden = false;
+        counter.textContent = String(strike);
+        counter.animate([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], 240);
+      }
+      if (strike === 12) {
+        stage = 3;
+        midnightTime = 0;
+        startMoscow(stage);
+      }
+    } else if (stage >= 3) {
+      midnightTime += dt;
+      if (stage === 3 && midnightTime >= 1.5) {
+        counter.hidden = true;
+        stage = 4;
+      }
     }
     if (opening && x !== prev) {
       opening = false;
@@ -567,9 +646,9 @@ async function run() {
       destinationUntil = now + 7000;
     }
     if (!arrival.active)
-      speech.hidden = !opening && !discoveryUntil && now >= destinationUntil && pauseAtBench <= 0;
+      speech.hidden = !memory && !opening && !discoveryUntil && now >= destinationUntil && !(stage === 2 && midnightTime < 3);
     if (x === end) walkingHome = false;
-    if (dir) {
+    if (x !== prev) {
       face = dir;
       hint.hidden = true;
     }
@@ -582,7 +661,7 @@ async function run() {
       paused ? 0 : dt,
       !entry.hidden && entry.matches(":hover, :focus-visible"),
       finished && index === 0,
-      stage >= 2,
+      stage >= 3 ? midnightTime : null,
       cafe,
       !table.hidden && table.matches(":hover, :focus-visible"),
     );
