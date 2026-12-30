@@ -635,6 +635,10 @@ dialog {
   white-space: nowrap;
   pointer-events: auto;
 }
+#midnight:disabled {
+  padding-right: 12px;
+  pointer-events: none;
+}
 #next-line {
   position: absolute;
   right: 4px;

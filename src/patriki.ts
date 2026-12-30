@@ -1,4 +1,5 @@
 import { spinCarRims } from "./wheels";
+import { drawPedestrianPose, drawWalkFrame, stride, winterAnchors } from "./pedestrian";
 
 // Positions follow the restaurant entrances and the two vanishing points in the panorama.
 const guests = [
@@ -83,18 +84,16 @@ export function drawPatrikiTraffic(
 export function drawPatriki(
   g: CanvasRenderingContext2D,
   sheet: HTMLImageElement,
+  walk: HTMLImageElement,
   time: number,
   left: number,
   width: number,
 ) {
-  const cell = sheet.width / 4;
-  const row = sheet.height / 4;
   // The scene already translates by -left. Match the slower storefront layer.
   const shift = Math.round(left * 0.91);
-  function person(x: number, y: number, height: number, outfit: number, facing: number, pose: number) {
+  function person(x: number, y: number, height: number, outfit: number, facing: number, pose: number, phase?: number) {
     const screenX = Math.round(x - shift);
     if (screenX < -35 || screenX > width + 35) return;
-    const w = Math.round(height * cell / row);
     g.save();
     g.translate(screenX + left, Math.round(y));
     g.scale(facing, 1);
@@ -102,7 +101,11 @@ export function drawPatriki(
     g.beginPath();
     g.ellipse(0, 0, height * 0.21, height * 0.044, 0, 0, Math.PI * 2);
     g.fill();
-    g.drawImage(sheet, pose * cell, outfit * row, cell, row, -w / 2, -height, w, height);
+    if (phase === undefined) {
+      drawPedestrianPose(g, sheet, 4, outfit, pose, height, winterAnchors[outfit][pose]);
+    } else {
+      drawWalkFrame(g, walk, 3, outfit - 1, phase, height);
+    }
     g.restore();
   }
 
@@ -112,23 +115,27 @@ export function drawPatriki(
     const x = lane.from[0] + (lane.to[0] - lane.from[0]) * progress;
     const depth = 1 - (1 - progress) ** 2;
     const y = lane.from[1] + (lane.to[1] - lane.from[1]) * depth;
-    const pose = [0, 2, 1, 2][Math.floor(age * 4.6) % 4];
+    const height = 19 + 29 * depth;
+    const distance = Math.hypot(x - lane.from[0], y - lane.from[1]);
+    const phase = stride(distance, height);
     g.save();
     g.beginPath();
     for (const [px, py] of lane.visible) g.lineTo(px + left - shift, py);
     g.closePath();
     g.clip();
-    person(x, y, 19 + 29 * depth, lane.outfit, Math.sign(lane.to[0] - lane.from[0]), pose);
+    person(x, y, height, lane.outfit, Math.sign(lane.to[0] - lane.from[0]), 2, phase);
     g.restore();
   }
   // A guest paces along the near edge of the cafe terrace, between the lamp and the corner.
   const cafeTime = time % 14;
-  const walkTime = 4;
+  const walkTime = 2.4;
   const approaching = cafeTime < 7;
   const stroll = Math.min(1, (cafeTime % 7) / walkTime);
-  const distance = approaching ? stroll : 1 - stroll;
-  const pose = stroll < 1 ? [0, 2, 1, 2][Math.floor(time * 4.6) % 4] : 2;
-  person(584 + 31 * distance, 360 - 8 * distance, 51 - 6 * distance, 2, approaching ? 1 : -1, pose);
+  const eased = stroll * stroll * (3 - 2 * stroll);
+  const distance = approaching ? eased : 1 - eased;
+  const height = 51 - 6 * distance;
+  const phase = stroll < 1 ? stride(eased * 32, height) : undefined;
+  person(584 + 31 * distance, 360 - 8 * distance, height, 2, approaching ? 1 : -1, 2, phase);
   for (const guest of guests) {
     const speaking = (time + guest.turn) % 9 < 1.8;
     person(guest.x, guest.y, guest.height, guest.outfit, guest.facing, speaking ? 3 : 2);

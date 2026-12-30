@@ -227,6 +227,12 @@ export function snowfallWalk(distance: number, speed: number) {
   const track = moscowTracks[0];
   const arrival = (track?.duration || 41) - snowfallFade;
   const time = track?.currentTime ?? 0;
+  if (time >= arrival && snowfallGain && context) {
+    const now = context.currentTime;
+    snowfallGain.setValueAtTime(snowfallGain.value, now);
+    snowfallGain.linearRampToValueAtTime(0, now + Math.max(0, track.duration - time));
+    snowfallGain = undefined;
+  }
   const walk = distance / speed / 4;
   const departures = [0, 6.8, 20, arrival - walk];
   const leg = departures.filter((departure) => time >= departure).length - 1;
@@ -235,12 +241,7 @@ export function snowfallWalk(distance: number, speed: number) {
   const pauseLength = departures[leg + 1] - departures[leg] - walk;
   const stop = elapsed >= walk && pauseLength > 0 ? leg : -1;
   const pauseFraction = stop < 0 ? 0 : (elapsed - walk) / pauseLength;
-  return { progress, stop, pauseFraction, pauseLength };
-}
-
-export function skipMemory(seconds: number) {
-  const track = moscowTracks[0];
-  if (track) track.currentTime += seconds;
+  return { progress, stop, pauseFraction, finished: track?.ended };
 }
 
 function resumeMoscow() {
@@ -263,15 +264,9 @@ export function midnightCount(elapsed: number) {
 }
 
 export function startMoscow(stage: number) {
-  const firstBell = stage === 2 && activeTracks === 1;
   activeTracks = stage;
   prepareSound();
   if (!context) return;
-  if (firstBell && snowfallGain) {
-    const now = context.currentTime;
-    snowfallGain.setValueAtTime(snowfallGain.value, now);
-    snowfallGain.linearRampToValueAtTime(0, now + snowfallFade);
-  }
   if (moscowTracks.length) return resumeMoscow();
   const tracks = [
     { name: "snowfall", volume: 0.456, loop: false },

@@ -1,10 +1,11 @@
 import type { Cafe } from "./cafe";
 import { rollWheels } from "./wheels";
+import { beijingAnchors, drawPedestrianPose, drawWalkFrame, riversideAnchors, stride, viennaAnchors } from "./pedestrian";
 const assets = {
-  patriki: ["patriki-people", "luxury", "patriki-cars"],
+  patriki: ["patriki-people", "patriki-walk", "luxury", "patriki-cars"],
   vienna: ["terraces", "vienna-people", "seat", "service", "sip"],
   beijing: ["luxury", "people", "walk", "walk-extra", "hotel-entry"],
-  pyongyang: ["transit", "riverside-people"],
+  pyongyang: ["transit", "riverside-people", "riverside-walk"],
 };
 type Location = keyof typeof assets;
 type Art = Record<string, HTMLImageElement>;
@@ -23,13 +24,6 @@ export async function loadCityLife(id: string) {
   return art;
 }
 
-// Head anchors and baseline offsets compensate for differences across the four poses.
-const headCenters = [
-  [160, 157, 153, 150],
-  [158, 159, 153, 148],
-  [165, 156, 162, 157],
-];
-
 const guideX = 610;
 
 export function groupPosition(time: number) {
@@ -39,7 +33,7 @@ export function groupPosition(time: number) {
     Math.max(0, (cycle - 4) / 13),
     Math.max(0, (36 - cycle) / 13),
   );
-  return 185 * progress;
+  return 185 * progress * progress * (3 - 2 * progress);
 }
 export const hotelX = 656;
 export const points = {
@@ -69,44 +63,21 @@ export function drawCityLife(
 ) {
   const visible = (x: number, margin: number) =>
     x + margin >= left && x - margin <= left + width;
-  function figure(frame: number, x: number, y: number, h: number, pace = 0) {
+  function figure(frame: number, x: number, y: number, h: number) {
     if (!visible(x, 40)) return;
     const walking = frame !== 3;
-    const row = [0, 1, 0, 0, 1, 1, 2, 2][frame];
-    const sheet = walking
-      ? frame === 2 || frame === 5 || frame === 7
-        ? art["walk-extra"]
-        : art.walk
-      : art.people;
-    const sw = sheet.width / 4;
-    const sh = sheet.height / (walking ? 3 : 2);
-    const w = Math.round((h * sw) / sh);
-    const walkingBeijing = walking;
-    const step = walkingBeijing
-      ? Math.floor(Math.abs(x) / (h * 0.085)) % 4
-      : pace
-        ? Math.floor(time * pace + frame * 1.6) % 4
-        : 1;
+    const row = frame === 1 ? 1 : 0;
     light(x, y, 22, 4, "#15132dc0");
     g.save();
     g.translate(Math.round(x), y);
-    const sx = (walking ? step : frame % 4) * sw;
-    const sy = row * sh;
-    if (frame === 0 || frame === 7 || frame === 1) g.scale(-1, 1);
-    const anchor = walkingBeijing ? headCenters[frame][step] : sw / 2;
-    const baseline = walkingBeijing ? [247, 244, 249][frame] : sh;
-    const bob = walkingBeijing && step % 2 ? 1 : 0;
-    g.drawImage(
-      sheet,
-      sx,
-      sy,
-      sw,
-      sh,
-      -Math.round((anchor * w) / sw),
-      -Math.round((h * baseline) / sh) - bob,
-      w,
-      h,
-    );
+    if (frame < 2) g.scale(-1, 1);
+    if (walking) {
+      const phase = stride(frame < 2 ? 1290 - x : x + 70, h);
+      const pose = Math.floor(phase / 2);
+      drawPedestrianPose(g, frame === 2 ? art["walk-extra"] : art.walk, 3, row, pose, h, beijingAnchors[frame][pose], phase);
+    } else {
+      drawPedestrianPose(g, art.people, 2, 0, 3, h, [150, 300]);
+    }
     g.restore();
   }
 
@@ -116,39 +87,28 @@ export function drawCityLife(
     y: number,
     h: number,
     direction: number,
-    walking: boolean,
+    distance?: number,
   ) {
     if (!visible(x, 36)) return;
-    const people = art["vienna-people"] ?? art["riverside-people"];
-    const cell = people.width / 4;
-    const rowHeight = people.height / 4;
-    const step = art.terraces
-      ? Math.floor(Math.abs(x) / (h * 0.085))
-      : Math.floor(time * (3.2 + row * 0.24) + row);
-    const pose = walking ? [0, 1, 2, 1][step % 4] : 3;
-    const w = Math.round((h * cell) / rowHeight);
-    const sway = walking ? 0 : Math.sin(time * 1.9 + row * 1.7);
+    const phase = distance === undefined ? undefined : stride(distance, h);
     light(x, y, 19, 4, "#15132dc0");
     g.save();
     g.translate(Math.round(x), y);
     g.scale(direction, 1);
-    g.drawImage(
-      people,
-      pose * cell,
-      row * rowHeight,
-      cell,
-      rowHeight,
-      -w / 2,
-      -h - sway,
-      w,
-      h + sway,
-    );
+    if (art.terraces) {
+      const pose = phase === undefined ? 3 : [0, 0, 1, 2, 2, 2, 1, 0][phase];
+      drawPedestrianPose(g, art["vienna-people"], 4, row, pose, h, viennaAnchors[row][pose], phase);
+    } else if (phase === undefined) {
+      drawPedestrianPose(g, art["riverside-people"], 4, row, 3, h, riversideAnchors[row]);
+    } else {
+      drawWalkFrame(g, art["riverside-walk"], 4, row, phase, h);
+    }
     g.restore();
   }
   if (art.terraces) {
-    pedestrian(0, -60 + ((time * 25 + 705) % 1340), 415, 76, 1, true);
-    pedestrian(1, 1280 - ((time * 22 + 180) % 1340), 418, 80, -1, true);
-    pedestrian(2, -60 + ((time * 15 + 185) % 1340), 411, 72, 1, true);
+    pedestrian(0, -60 + ((time * 25 + 705) % 1340), 415, 76, 1, time * 25 + 705);
+    pedestrian(1, 1280 - ((time * 22 + 180) % 1340), 418, 80, -1, time * 22 + 180);
+    pedestrian(2, -60 + ((time * 15 + 185) % 1340), 411, 72, 1, time * 15 + 185);
     if (cafe?.serving) {
       const image = art.service;
       const h = 82;
@@ -175,7 +135,7 @@ export function drawCityLife(
         405,
         80,
         cafe.goingLeft ? -1 : 1,
-        cafe.waiterX !== 716 || cafe.goingLeft,
+        cafe.waiterX !== 716 || cafe.goingLeft ? cafe.waiterX : undefined,
       );
     }
     return;
@@ -265,9 +225,9 @@ export function drawCityLife(
     if (passing < 9) vehicle(2, 1350 - passing * 172, 383, 36, true);
     if (passing > 12) vehicle(1, 1350 - (passing - 12) * 146, 383, 40, true);
     figure(3, 722, 350, 74);
-    figure(0, 1290 - ((time * 32 + 400) % 1360), 402, 75, 6);
-    figure(1, 1290 - ((time * 26 + 150) % 1360), 400, 73, 5);
-    figure(2, -70 + ((time * 29 + 210) % 1360), 405, 74, 5.4);
+    figure(0, 1290 - ((time * 32 + 400) % 1360), 402, 75);
+    figure(1, 1290 - ((time * 26 + 150) % 1360), 400, 73);
+    figure(2, -70 + ((time * 29 + 210) % 1360), 405, 74);
   } else {
     g.fillStyle = "#241c3d85";
     g.fillRect(left, 346, width, 30);
@@ -287,18 +247,18 @@ export function drawCityLife(
       [2, 496, 400, 1.2],
     ]) {
       const local = (time + 38 - delay) % 38;
-      const moving = (local > 4 && local < 17) || (local > 23 && local < 36);
-      const direction =
-        row === 0 && !moving ? -1 : local >= 23 && local < 36 ? -1 : 1;
+      const direction = local >= 23 ? -1 : 1;
+      const distance = groupPosition(local);
+      const moving = distance > 0.8 && distance < 184.2;
       pedestrian(
         row,
-        x + groupPosition(local),
+        x + distance,
         y,
         76 - row * 2,
         direction,
-        moving,
+        moving ? (direction > 0 ? distance : 185 - distance) : undefined,
       );
     }
-    pedestrian(3, 1290 - ((time * 15 + 240) % 1360), 394, 72, -1, true);
+    pedestrian(3, 1290 - ((time * 15 + 240) % 1360), 394, 72, -1, time * 15 + 240);
   }
 }

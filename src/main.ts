@@ -4,7 +4,7 @@ import { loadCityLife } from "./city-life";
 import { createArrival } from "./arrival";
 import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
 import { resetVienna } from "./vienna";
-import { snowfallWalk, skipMemory } from "./wheel-sound";
+import { snowfallWalk } from "./wheel-sound";
 import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, midnightCount, startStreet, stopStreet } from "./wheel-sound";
 import { route, pyongyang, finale } from "./city";
 import { createScene } from "./scene";
@@ -347,11 +347,11 @@ async function run() {
   let atBar = false;
   let notified = false;
   let phoneApproach = false;
+  let thoughtShown = false;
   let ringAt = 0;
-  const speech = get("#midnight");
+  const speech = get<HTMLButtonElement>("#midnight");
   const line = get("#midnight span");
   const arrival = createArrival(speech);
-  let memoryRemaining = 0;
   function nextIntro(now: number) {
     introStep++;
     introUntil = now + 4200;
@@ -379,10 +379,8 @@ async function run() {
   };
   speech.onclick = () => {
     if (arrival.active) arrival.skipLine();
-    else if (stage === 1 && memoryRemaining > 0) skipMemory(memoryRemaining);
     else if (aside) asideUntil = 0;
     else if (introStep < introLines.length) nextIntro(performance.now());
-    else if (stage === 2) midnightTime = 3;
   };
   const markers: HTMLButtonElement[] = [];
   let traveling = false;
@@ -523,6 +521,7 @@ async function run() {
     atBar = notified = false;
     phoneApproach = false;
     ringAt = 0;
+    thoughtShown = false;
     document.body.classList.remove("phone-approach");
     bookingAlert.hidden = patrikiBar.hidden = true;
     if (!initial) resetIntro();
@@ -532,6 +531,9 @@ async function run() {
     stopSound();
     stopMoscow();
     stage = home ? 1 : 0;
+    speech.disabled = home;
+    get("#next-line").hidden = home;
+    speech.title = home ? "" : "Пропустить реплику";
     midnightTime = 0;
     counter.hidden = true;
     counter.textContent = "";
@@ -677,33 +679,28 @@ async function run() {
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
-    const remaining = introStep < introLines.length
-      ? (introUntil - now) / 1000 + (introLines.length - introStep - 1) * 4.2 : 0;
-    const speed = stage ? 76 : phoneApproach
-      ? Math.max(16, Math.min(64, (halfway - x) / Math.max(0.1, remaining - 1.5))) : 108;
+    const speed = stage ? 76 : 108;
     x = Math.max(28, Math.min(phoneApproach ? halfway : end, x + dir * speed * dt));
     const midpoint = finale.midnight;
     let memory = "";
     if (stage === 1) {
       const start = route[index].start;
-      const { progress, stop, pauseFraction, pauseLength } = snowfallWalk(midpoint - start, speed);
-      x = start + (midpoint - start) * progress;
-      if (stop >= 0) {
-        const thoughts = memories[stop];
-        const phrase = Math.floor(pauseFraction * thoughts.length);
-        memory = thoughts[phrase];
-        memoryRemaining = pauseLength * ((phrase + 1) / thoughts.length - pauseFraction) + 0.02;
+      const walk = snowfallWalk(midpoint - start, speed);
+      x = start + (midpoint - start) * walk.progress;
+      if (walk.stop >= 0) {
+        const thoughts = memories[walk.stop];
+        memory = thoughts[Math.floor(walk.pauseFraction * thoughts.length)];
       }
       if (line.textContent !== memory) {
         line.textContent = memory;
         speech.classList.toggle("memory", Boolean(memory));
       }
-    }
-    if (stage === 1 && x >= midpoint) {
-      x = midpoint;
-      line.textContent = "Ну вот и полночь…";
-      stage = 2;
-      startMoscow(stage);
+      if (walk.finished) {
+        x = midpoint;
+        line.textContent = "Ну вот и полночь…";
+        stage = 2;
+        startMoscow(stage);
+      }
     }
     if (stage === 2) {
       midnightTime += dt;
@@ -735,7 +732,11 @@ async function run() {
         release();
       }
       if (phoneApproach && !notified && x >= halfway && introStep >= introLines.length && !aside) {
-        if (!ringAt) ringAt = now + 650;
+        if (!thoughtShown) {
+          thoughtShown = true;
+          aside = "Надо подумать…";
+          asideUntil = now + 2200;
+        } else if (!ringAt) ringAt = now + 1000;
       }
       if (ringAt && now >= ringAt) {
         ringAt = 0;

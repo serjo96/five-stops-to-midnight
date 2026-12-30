@@ -329,7 +329,7 @@ export function createScene(
       }
       if (life) drawCityLife(g, life, cityTime, left, W, light);
     } else if (patriki && life) {
-      drawPatriki(g, life["patriki-people"], cityTime, left, W);
+      drawPatriki(g, life["patriki-people"], life["patriki-walk"], cityTime, left, W);
       drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light);
     } else if (!winter) {
       for (const p of c.trees) {
