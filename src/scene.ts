@@ -2,7 +2,7 @@ import { freeTable, guestTable, type Cafe } from "./cafe";
 import { drawCityLife, groupPosition, points, type loadCityLife } from "./city-life";
 import { playVienna } from "./wheel-sound";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
-import type { moscow } from "./city";
+import { finale, type moscow } from "./city";
 type City = typeof moscow;
 type Art = Record<keyof City["art"], HTMLImageElement>;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -37,7 +37,13 @@ export function createScene(
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const winter = c.id === "moscow";
   const spruce = new Image();
-  if (winter) spruce.src = "./art/new-year.png";
+  const seated = new Image();
+  const souvenirs = new Image();
+  if (winter) {
+    spruce.src = "./art/new-year.png";
+    seated.src = "./art/winter-seat.webp";
+    souvenirs.src = "./art/ornaments.webp";
+  }
 
   function fireworks(width: number, time: number) {
     const colors = ["#ff587b", "#ffce62", "#63efff", "#bb8fff", "#68ffb2"];
@@ -72,7 +78,7 @@ export function createScene(
 
   function garlands(time: number) {
     const colors = ["#ffcb59", "#ff797e", "#fff4bc", "#6ae5db"];
-    for (let x = 0; x < c.width; x += 10) {
+    for (let x = 0; x < finale.width; x += 10) {
       const span = (x % 120) / 120;
       const y = Math.round(327 + 64 * span * (1 - span));
       g.fillStyle = "#44324b";
@@ -113,7 +119,8 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean) => {
+    const width = home ? finale.width : c.width;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
     const H = 450;
     if (canvas.width !== W * 2 || canvas.height !== H * 2) {
@@ -122,13 +129,14 @@ export function createScene(
       g.imageSmoothingEnabled = false;
     }
     g.setTransform(2, 0, 0, 2, 0, 0);
-    const target = clamp(x - W * (W < 420 ? 0.47 : 0.37), 0, c.width - W);
+    const focus = resting ? x + (finale.tree - x) / 2 : x;
+    const target = clamp(focus - W * (W < 420 ? 0.47 : 0.37), 0, width - W);
     camera = Number.isNaN(camera)
       ? target
       : clamp(
           camera + (target - camera) * (1 - Math.exp(-9 * dt)),
           0,
-          c.width - W,
+          width - W,
         );
     const left = Math.round(camera * 2) / 2;
 
@@ -320,17 +328,17 @@ export function createScene(
         prop(a.lamp, p, 405, 214);
       }
     } else {
-      for (let i = 0; i < c.width; i += 686)
+      for (let i = 0; i < width; i += 686)
         g.drawImage(a.path, i, 312, 687, 141);
       if (home) garlands(reducedMotion.matches ? 0 : t);
-      for (const p of c.trees) {
-        if (!home || p < 1000) prop(a.tree, p, 391, 328, p > 600);
+      for (const p of home ? finale.trees : c.trees) {
+        prop(a.tree, p, 391, 328, p > 600);
       }
-      for (const p of c.benches) {
+      for (const p of home ? finale.benches : c.benches) {
         light(p, 395, 76, 9, "#171341bb");
-        prop(a.bench, p, 398, 58);
+        prop(a.bench, p, 398, p === finale.bench ? 88 : 58);
       }
-      for (const p of c.lamps) {
+      for (const p of home ? finale.lamps : c.lamps) {
         light(p, 395, 94, 22, "#ffca7088");
         light(p, 392, 27, 6, "#241543bb");
         prop(a.lamp, p, 394, 184);
@@ -339,7 +347,7 @@ export function createScene(
         g.globalCompositeOperation = "source-over";
       }
       if (home && spruce.naturalWidth) {
-        const treeX = c.width - 105;
+        const treeX = finale.tree;
         light(treeX, 395, 108, 20, "#ffb54788");
         prop(spruce, treeX, 391, 245);
         g.save();
@@ -360,6 +368,19 @@ export function createScene(
           light(treeX + (x - 147) * 0.6125, 146 + y * 0.6125, 9, 9, "#ffb45c");
         });
         g.restore();
+        if (souvenirs.naturalWidth) {
+          const charms = [[-4, 54], [-31, 101], [28, 101], [-40, 156], [29, 149]];
+          const cell = souvenirs.width / charms.length;
+          charms.forEach(([dx, dy], i) => {
+            g.save();
+            g.translate(treeX + dx, 146 + dy);
+            g.rotate(Math.sin(time * 1.35 + i * 2) * 0.035);
+            g.fillStyle = "#e9c679";
+            g.fillRect(-0.5, -6, 1, 7);
+            g.drawImage(souvenirs, i * cell, 0, cell, souvenirs.height, -21, 0, 42, 42);
+            g.restore();
+          });
+        }
       }
       light(c.mailbox, 396, 29, 6, "#241543cb");
       prop(a.box, c.mailbox, 397, 77);
@@ -431,13 +452,15 @@ export function createScene(
     if (!cafe.seated) light(x, y + 1, heroWidth * 0.47, 5, "#171437d9");
     g.translate(Math.round(x * 2) / 2, y);
     g.scale(face, 1);
-    if (!cafe.seated) drawHero();
+    if (resting && seated.naturalWidth) {
+      prop(seated, 9, -4, 88);
+    } else if (!cafe.seated) drawHero();
     if (winter && !steps && !reducedMotion.matches) {
       // The exhale starts at the highest point of the breathing cycle.
       const age = (idleTime * 2.3 - Math.PI) / Math.PI;
       const phase = age % 2;
       if (phase > 0 && phase < 1) {
-        const mouthY = 1 - heroHeight + 15 - lift;
+        const mouthY = 1 - (resting ? 92 : heroHeight) + 15 - lift;
         for (const delay of [0, 0.12, 0.24]) {
           const progress = phase - delay;
           if (progress <= 0) continue;
@@ -473,7 +496,8 @@ export function createScene(
       })),
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
-      cardX: toScreen(c.width - 38),
+      cardX: toScreen(width - 38),
+      letterX: toScreen(finale.letter),
       hotelX: toScreen(hotel.x),
       hotelWidth: bangkok ? hotel.height * bangkok.kempinski.width / bangkok.kempinski.height * scale : 0,
     };

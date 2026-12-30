@@ -4,9 +4,9 @@ import { loadCityLife } from "./city-life";
 import { createArrival } from "./arrival";
 import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
 import { resetVienna } from "./vienna";
-import { snowfallWalk } from "./wheel-sound";
+import { snowfallWalk, skipMemory } from "./wheel-sound";
 import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, midnightCount, startStreet, stopStreet } from "./wheel-sound";
-import { route, pyongyang } from "./city";
+import { route, pyongyang, finale } from "./city";
 import { createScene } from "./scene";
 import { hotel, loadBangkokArt } from "./bangkok";
 
@@ -15,17 +15,22 @@ const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
 const dialog = get<HTMLDialogElement>("#postcard");
 const letter = get<HTMLDialogElement>("#home-letter");
 const action = get("#action");
+const treeLetter = get("#tree-letter");
+const walkOn = get("#walk-on");
 const cover = get<HTMLDialogElement>("#cover");
 const memories = [
   [
-    "Год начался с приключений в Бангкоке. Такое и нарочно не придумаешь!",
-    "Всё вышло из-под контроля. Немного безумно… И как же было весело!",
-    "Кто бы мог подумать, что я начну открывать для себя Азию? А мне нравится!",
+    "Кто бы мог подумать, что за один год столько всего случится? Столько новых мест, знакомств, воспоминаний…",
   ],
   [
-    "Я получила новый паспорт. А всё думала… Где моё место? Где я дома?",
-    "И вот я в Северной Корее, в одной из самых закрытых стран мира.",
+    "От Бангкока я ничего особенного не ждала. А как же мне там понравилось!",
+    "Вспоминаю, как всё вышло из-под контроля, и до сих пор улыбаюсь.",
+    "А в Вене я могла часами сидеть за чашкой кофе и смотреть, как мимо идут люди.",
+  ],
+  [
+    "И кто бы мог подумать, что я так влюблюсь в Пекин?",
     "В Пхеньяне я столько расспрашивала гида, что почувствовала себя журналисткой.",
+    "Интересно, сколько ещё в мире мест, куда я и не думала поехать, а мне там так понравится?",
   ],
 ];
 const coffee = get("#coffee");
@@ -273,6 +278,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
   else if (e.code === "KeyE" && !coffee.hidden) coffee.click();
   if (e.code === "KeyE" && !action.hidden) action.click();
+  if (e.code === "KeyE" && !treeLetter.hidden) treeLetter.click();
 });
 window.addEventListener("keyup", (e) => held.delete(e.code));
 document.querySelectorAll<HTMLButtonElement>("nav button").forEach((el, i) => {
@@ -312,6 +318,12 @@ async function run() {
     hint.hidden = true;
   };
   let walkingHome = false;
+  let resting = false;
+  walkOn.onclick = () => {
+    resting = false;
+    walkOn.hidden = true;
+    walkingHome = true;
+  };
   let stage = 0;
   let midnightTime = 0;
   const counter = get("#strike");
@@ -319,7 +331,21 @@ async function run() {
   let discoveryUntil = 0;
   let destinationUntil = 0;
   const speech = get("#midnight");
+  const line = get("#midnight span");
+  const nextLine = get("#next-line");
   const arrival = createArrival(speech);
+  let memoryRemaining = 0;
+  nextLine.onclick = () => {
+    if (arrival.active) arrival.skipLine();
+    else if (stage === 1 && memoryRemaining > 0) skipMemory(memoryRemaining);
+    else if (opening) {
+      opening = false;
+      line.textContent = "Может, впереди меня ждут новые открытия…";
+      discoveryUntil = performance.now() + 6000;
+    } else if (discoveryUntil) discoveryUntil = performance.now();
+    else if (destinationUntil) destinationUntil = 0;
+    else if (stage === 2) midnightTime = 3;
+  };
   const markers: HTMLButtonElement[] = [];
   let traveling = false;
   const curtain = get("#curtain");
@@ -386,6 +412,7 @@ async function run() {
     release();
     letter.showModal();
   }
+  treeLetter.onclick = showLetter;
   for (const city of route) {
     const button = document.createElement("button");
     const image = new Image();
@@ -455,7 +482,7 @@ async function run() {
     discoveryUntil = 0;
     destinationUntil = 0;
     if (!initial) resetIntro();
-    speech.textContent = opening ? city.message.replace("… ", "…\n") : "Ну вот и полночь…";
+    line.textContent = opening ? city.message.replace("… ", "…\n") : "Ну вот и полночь…";
     speech.classList.toggle("intro", opening);
     speech.classList.remove("memory");
     stopSound();
@@ -525,6 +552,8 @@ async function run() {
       window.addEventListener("keydown", enable, { once: true });
     }
     walkingHome = home;
+    resting = false;
+    walkOn.hidden = treeLetter.hidden = true;
     if (home) hint.hidden = true;
     x = city.start;
     steps = 0;
@@ -534,10 +563,11 @@ async function run() {
     document.body.dataset.city = city.id;
     get("h1").textContent = city.name;
     get("small").textContent = home ? "1 января 2027 · Полночь" : city.subtitle;
-    action.setAttribute("aria-label", home ? "Прочитать новогоднее письмо" : "Открыть открытку");
+    get("#action span").hidden = !home;
+    action.setAttribute("aria-label", home ? "Куда дальше в 2027 году?" : "Открыть открытку");
     document.title = "Five Stops to Midnight · " + city.name;
     action.onclick = () => {
-      if (home) return showLetter();
+      if (home) return future.click();
       collected.add(city.id);
       try {
         localStorage.setItem("five-stops:" + city.id, "1");
@@ -587,31 +617,34 @@ async function run() {
     const paused = traveling || journey.open || letter.open || bar.open || dialog.open;
     if (!paused) arrival.advance(dt);
     if (!paused && route[index].id === "vienna") cafe.update(dt);
-    const dir = paused || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 : walkingHome ? 1 :
+    if (!paused && resting && (held.has("ArrowRight") || held.has("KeyD") || held.has("touch1"))) walkOn.click();
+    const dir = paused || resting || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 : walkingHome ? 1 :
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
-    const end = route[index].width - 76;
-    x = Math.max(28, Math.min(end, x + dir * (stage ? 76 : 108) * dt));
-    const midpoint = (route[index].start + end) / 2;
+    const end = (stage ? finale.width : route[index].width) - 76;
+    const speed = stage ? 76 : 108;
+    x = Math.max(28, Math.min(end, x + dir * speed * dt));
+    const midpoint = finale.midnight;
     let memory = "";
     if (stage === 1) {
       const start = route[index].start;
-      const { progress, pauseFraction } = snowfallWalk();
+      const { progress, stop, pauseFraction, pauseLength } = snowfallWalk(midpoint - start, speed);
       x = start + (midpoint - start) * progress;
-      const stop = progress * 3;
-      if (stop === 1 || stop === 2) {
-        const thoughts = memories[stop - 1];
-        memory = thoughts[Math.floor(pauseFraction * thoughts.length)];
+      if (stop >= 0) {
+        const thoughts = memories[stop];
+        const phrase = Math.floor(pauseFraction * thoughts.length);
+        memory = thoughts[phrase];
+        memoryRemaining = pauseLength * ((phrase + 1) / thoughts.length - pauseFraction) + 0.02;
       }
-      if (speech.textContent !== memory) {
-        speech.textContent = memory;
+      if (line.textContent !== memory) {
+        line.textContent = memory;
         speech.classList.toggle("memory", Boolean(memory));
       }
     }
     if (stage === 1 && x >= midpoint) {
       x = midpoint;
-      speech.textContent = "Ну вот и полночь…";
+      line.textContent = "Ну вот и полночь…";
       stage = 2;
       startMoscow(stage);
     }
@@ -630,23 +663,30 @@ async function run() {
       }
     } else if (stage >= 3) {
       midnightTime += dt;
-      if (stage === 3 && midnightTime >= 1.5) {
-        counter.hidden = true;
+      if (stage === 3 && midnightTime >= 1.5) counter.hidden = true;
+      if (stage === 3 && midnightTime >= 4) {
         stage = 4;
+        startMoscow(stage);
       }
     }
     if (opening && x !== prev) {
       opening = false;
-      speech.textContent = "Может, впереди меня ждут новые открытия…";
+      line.textContent = "Может, впереди меня ждут новые открытия…";
       discoveryUntil = now + 6000;
     }
     if (discoveryUntil && now >= discoveryUntil) {
-      speech.textContent = "Так, на Пхукете я уже была. А вот столицу Таиланда ещё не видела. Кажется, самое время начать год с неё!";
+      line.textContent = "Так, на Пхукете я уже была. А вот столицу Таиланда ещё не видела. Кажется, самое время начать год с неё!";
       discoveryUntil = 0;
       destinationUntil = now + 7000;
     }
     if (!arrival.active)
       speech.hidden = !memory && !opening && !discoveryUntil && now >= destinationUntil && !(stage === 2 && midnightTime < 3);
+    if (stage === 4 && walkingHome && x >= finale.bench) {
+      x = finale.bench;
+      walkingHome = false;
+      resting = true;
+      stage = 5;
+    }
     if (x === end) walkingHome = false;
     if (x !== prev) {
       face = dir;
@@ -664,6 +704,7 @@ async function run() {
       stage >= 3 ? midnightTime : null,
       cafe,
       !table.hidden && table.matches(":hover, :focus-visible"),
+      resting,
     );
     const tableVisible = !paused && route[index].id === "vienna" &&
       pos.tableX > 0 && pos.tableX < innerWidth;
@@ -699,7 +740,11 @@ async function run() {
     entry.style.left = pos.hotelX + "px";
     entry.style.width = pos.hotelWidth + "px";
     const cardMargin = Math.max(27, innerHeight * 0.0425) + 4;
-    action.hidden = (finished && index === 0 && x < end) || pos.cardX > innerWidth - cardMargin;
+    walkOn.hidden = !resting;
+    walkOn.style.left = Math.max(90, Math.min(innerWidth - 90, pos.heroX)) + "px";
+    treeLetter.hidden = stage < 5 || pos.letterX < 24 || pos.letterX > innerWidth - 24;
+    treeLetter.style.left = pos.letterX + "px";
+    action.hidden = (stage > 0 && x < end) || pos.cardX > innerWidth - cardMargin;
     action.style.left = pos.cardX + "px";
     requestAnimationFrame(tick);
   }

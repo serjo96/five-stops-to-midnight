@@ -217,24 +217,30 @@ let snowfallGain: AudioParam | undefined;
 let activeTracks = 0;
 const snowfallFade = 6;
 
-export function snowfallWalk() {
+export function snowfallWalk(distance: number, speed: number) {
   const track = moscowTracks[0];
   const arrival = (track?.duration || 41) - snowfallFade;
-  const walk = 402 / 76 / 3;
   const time = track?.currentTime ?? 0;
-  const leg = (delay: number) => Math.max(0, Math.min(1, (time - delay) / walk));
-  const secondWalk = 16;
-  const lastWalk = arrival - walk;
-  const progress = (leg(0) + leg(secondWalk) + leg(lastWalk)) / 3;
-  const pauseStart = time < secondWalk ? walk : secondWalk + walk;
-  const pauseEnd = time < secondWalk ? secondWalk : lastWalk;
-  return { progress, pauseFraction: (time - pauseStart) / (pauseEnd - pauseStart) };
+  const walk = distance / speed / 4;
+  const departures = [0, 6.8, 20, arrival - walk];
+  const leg = departures.filter((departure) => time >= departure).length - 1;
+  const elapsed = time - departures[leg];
+  const progress = (leg + Math.min(1, elapsed / walk)) / departures.length;
+  const pauseLength = departures[leg + 1] - departures[leg] - walk;
+  const stop = elapsed >= walk && pauseLength > 0 ? leg : -1;
+  const pauseFraction = stop < 0 ? 0 : (elapsed - walk) / pauseLength;
+  return { progress, stop, pauseFraction, pauseLength };
+}
+
+export function skipMemory(seconds: number) {
+  const track = moscowTracks[0];
+  if (track) track.currentTime += seconds;
 }
 
 function resumeMoscow() {
   const celebrating = activeTracks >= 3;
   if (celebrating) moscowTracks[0].pause();
-  const playingTracks = celebrating ? moscowTracks.slice(1) : moscowTracks.slice(0, activeTracks);
+  const playingTracks = moscowTracks.slice(celebrating ? 1 : 0, activeTracks);
   for (const track of playingTracks) {
     track.muted = muted;
     if (!track.ended && track.paused) void track.play().catch(() => {});
@@ -274,6 +280,14 @@ export function startMoscow(stage: number) {
     const gain = context.createGain();
     gain.gain.value = volume;
     if (name === "snowfall") snowfallGain = gain.gain;
+    if (name === "new-year") {
+      gain.gain.value = 0;
+      track.addEventListener("playing", () => {
+        const now = context!.currentTime;
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 2);
+      }, { once: true });
+    }
     context.createMediaElementSource(track).connect(gain).connect(master!);
     moscowTracks.push(track);
   }

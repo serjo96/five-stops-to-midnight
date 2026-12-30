@@ -6,6 +6,7 @@ const replies = [
 ];
 
 export function createArrival(speech: HTMLElement) {
+  const line = speech.querySelector("span")!;
   const phone = document.querySelector<HTMLElement>("#phone")!;
   const prompt = phone.querySelector<HTMLElement>(".prompt")!;
   const answers = phone.querySelectorAll<HTMLElement>(".answer");
@@ -27,7 +28,7 @@ export function createArrival(speech: HTMLElement) {
     textLength = -1;
     active = true;
     document.body.classList.add("arrival");
-    speech.textContent = "Надо бы найти компанию на этот город…";
+    line.textContent = "Надо бы найти компанию на этот город…";
     speech.classList.add("intro");
     answers.forEach((answer, i) => {
       answer.textContent = replies[i];
@@ -43,7 +44,7 @@ export function createArrival(speech: HTMLElement) {
     speech.hidden = chatting;
     phone.hidden = !chatting;
     if (elapsed >= 17.5) {
-      speech.textContent = "Ну тогда время идти в бар!";
+      line.textContent = "Ну тогда время идти в бар!";
       return;
     }
     if (!chatting) return;
@@ -57,5 +58,9 @@ export function createArrival(speech: HTMLElement) {
     });
     typing.hidden = elapsed < 6.2 || elapsed >= 13.2;
   }
-  return { start, finish, advance, get active() { return active; } };
+  function skipLine() {
+    elapsed = elapsed < 3 ? 3 : 21;
+    advance(0);
+  }
+  return { start, finish, advance, skipLine, get active() { return active; } };
 }

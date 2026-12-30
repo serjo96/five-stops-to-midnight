@@ -104,3 +104,15 @@ export const pyongyang = {
 };
 
 export const route = [moscow, bangkok, vienna, beijing, pyongyang];
+
+const spruceX = 1350;
+export const finale = {
+  width: moscow.width * 1.5,
+  midnight: 925,
+  tree: spruceX,
+  bench: spruceX - 125,
+  letter: spruceX - 49,
+  trees: [50, 685, 1070, 1550],
+  benches: [246, 565, spruceX - 125, 1655],
+  lamps: [177, 425, 805, 1140, 1460, 1730],
+};

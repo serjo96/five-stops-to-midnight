@@ -27,7 +27,10 @@
       aria-label="Прогулка по набережной. Стрелки или A и D для ходьбы, E у открытки."
     ></canvas>
     <button id="hotel-entry" aria-label="Войти в Firefly Jazz Bar" hidden><span>Войти ↗</span></button>
-    <div id="midnight" hidden>Вот и полночь…</div>
+    <div id="midnight" hidden>
+      <span>Вот и полночь…</span>
+      <button id="next-line" aria-label="Пропустить реплику" title="Пропустить реплику">»</button>
+    </div>
     <div id="strike" hidden></div>
     <section id="phone" aria-label="Телефон героини" hidden>
       <div class="phone-body">
@@ -66,7 +69,9 @@
     </nav>
     <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть за столик</span></button>
     <button id="coffee" hidden></button>
-    <button id="action" aria-label="Открыть открытку" hidden><img alt="" /></button>
+    <button id="tree-letter" aria-label="Прочитать новогоднее письмо" hidden></button>
+    <button id="walk-on" hidden>Идти дальше →</button>
+    <button id="action" aria-label="Открыть открытку" hidden><img alt="" /><span hidden>2027…</span></button>
     <dialog id="journey" aria-labelledby="question">
       <button id="wheel-close" aria-label="Закрыть">×</button>
       <h2 id="question">Куда поедешь первым делом<br />в 2027 году?</h2>
