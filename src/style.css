@@ -633,16 +633,19 @@ dialog {
   box-shadow: 3px 3px #19162c99;
   font-size: clamp(13px, 2vh, 19px);
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
 }
 #next-line {
   position: absolute;
   right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  pointer-events: auto;
+  pointer-events: none;
   width: 30px;
   height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
   padding: 0;
   border: 0;
   box-shadow: none;
@@ -650,7 +653,7 @@ dialog {
   line-height: 1;
   background: #ead3b0;
 }
-#next-line:hover, #next-line:focus-visible {
+#midnight:hover #next-line, #midnight:focus-visible #next-line {
   background: #ffce77;
 }
 #midnight::after {
@@ -750,6 +753,8 @@ dialog {
 }
 
 .arrival nav,
+.phone-approach nav,
+.phone-approach #hint,
 .arrival #hint,
 .arrival #hotel-entry,
 .arrival #album {
@@ -764,6 +769,8 @@ dialog {
   background: #0a0a248a;
 }
 .phone-body {
+  display: flex;
+  flex-direction: column;
   width: min(94vw, 390px, 49dvh);
   aspect-ratio: 0.49;
   background: url("/art/phone.png") center / 100% 100% no-repeat;
@@ -791,6 +798,10 @@ dialog {
   box-shadow: none;
 }
 .conversation {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 1.6dvh;
@@ -1117,4 +1128,87 @@ dialog {
   transform: translateX(-50%);
   font: 12px "Press Start 2P";
   text-shadow: 2px 2px #34213e;
+}
+
+#booking-alert {
+  position: fixed;
+  inset: 39% auto auto 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 13px;
+  z-index: 3;
+  border-color: #ffda90;
+}
+#booking-alert::after {
+  content: "";
+  position: absolute;
+  inset: 5px 5px auto auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff7862;
+  box-shadow: 0 0 7px #ff7862;
+}
+#booking-alert svg {
+  flex: none;
+  animation: phone-buzz 1.9s ease-in-out infinite;
+}
+#booking-alert strong { display: block; color: #ffe2aa; }
+@keyframes phone-buzz {
+  0%, 23%, 100% { transform: rotate(0); }
+  4%, 12% { transform: translateX(-2px) rotate(-12deg); }
+  8%, 16% { transform: translateX(2px) rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #booking-alert svg { animation: none; }
+}
+#booking-phone {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#booking-phone .phone-body { text-align: left; }
+.boarding-pass {
+  margin-block: 16px;
+  padding: 14px;
+  border-radius: 7px;
+  background: #fff0d1;
+  color: #24203b;
+}
+.boarding-pass p { margin: 0; }
+.booking-status { color: #245d49; font-weight: bold; }
+.booking-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px dashed #947e70;
+}
+.booking-route b {
+  display: block;
+  color: inherit;
+  font-size: clamp(20px, 3.3dvh, 32px);
+}
+.booking-passenger {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+#patriki-bar {
+  position: fixed;
+  top: 70%;
+  transform: translate(-50%, -50%);
+  border-color: #f4c17e;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 6px 10px;
 }

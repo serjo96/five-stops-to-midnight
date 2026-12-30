@@ -3,6 +3,7 @@ import { drawCityLife, groupPosition, points, type loadCityLife } from "./city-l
 import { playVienna } from "./wheel-sound";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
 import { finale, type moscow } from "./city";
+import { drawPatriki, drawPatrikiTraffic } from "./patriki";
 type City = typeof moscow;
 type Art = Record<keyof City["art"], HTMLImageElement>;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -121,6 +122,7 @@ export function createScene(
   }
   return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean) => {
     const width = home ? finale.width : c.width;
+    const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
     const H = 450;
     if (canvas.width !== W * 2 || canvas.height !== H * 2) {
@@ -173,6 +175,17 @@ export function createScene(
       }
       for (let tile = -(left % 475); tile < W; tile += 475)
         g.drawImage(a.path, Math.floor(tile), 250, 476, 201);
+    } else if (patriki) {
+      const panoramaWidth = 1350;
+      const shift = Math.round(left * 0.91);
+      g.drawImage(a.sky, -shift, 0, panoramaWidth, H);
+      // Increase scroll speed across the near pavement, matching its far edge to the curb.
+      for (let y = 401; y < H; y += 2) {
+        const depth = (y - 401) / (H - 401);
+        const offset = shift + Math.round((left - shift) * depth);
+        g.drawImage(a.sky, 0, y * a.sky.height / H, a.sky.width, 2 * a.sky.height / H,
+          -offset, y, panoramaWidth, 2);
+      }
     } else {
       g.drawImage(a.sky, -Math.round(sx), 0, 950, winter ? 380 : 450);
       if (home) {
@@ -208,7 +221,7 @@ export function createScene(
       }
       g.restore();
     }
-    if (winter)
+    if (winter && !patriki)
       for (let i = 0; i < 42; i++) {
         const y = 292 + i * 2;
         g.drawImage(
@@ -225,6 +238,7 @@ export function createScene(
       }
     const snow = (front: boolean) => {
       for (const [u, v, d] of flakes) {
+        if (patriki && d < 0.64) continue;
         if (d > 0.75 !== front) continue;
         const px =
           (u +
@@ -314,6 +328,9 @@ export function createScene(
         light(p + 10, 238, 30, 37, "#ffb85e55");
       }
       if (life) drawCityLife(g, life, cityTime, left, W, light);
+    } else if (patriki && life) {
+      drawPatriki(g, life["patriki-people"], cityTime, left, W);
+      drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light);
     } else if (!winter) {
       for (const p of c.trees) {
         light(p, 397, 76, 12, "#160c28e0");
@@ -389,9 +406,9 @@ export function createScene(
       ? [1, 2, 3, 4, 5, 6, 7, 4][Math.floor(steps / 10) % 8]
       : 0;
     const y =
-      (bangkok ? 420 : vienna ? 431 : life ? 425 : 404) +
+      (patriki ? 430 : bangkok ? 420 : vienna ? 431 : life ? 425 : 404) +
       (steps ? Math.round(-Math.cos((steps * Math.PI) / 20)) : 0);
-    const heroHeight = bangkok ? 78 : 102;
+    const heroHeight = patriki ? 84 : bangkok ? 78 : 102;
     const heroWidth = Math.round((heroHeight * 66) / 102);
     idleTime = steps ? 0 : idleTime + dt;
     const breath = reducedMotion.matches ? 0 : (1 - Math.cos(idleTime * 2.3)) / 2;
@@ -474,8 +491,10 @@ export function createScene(
     g.restore();
     // Foreground trees move faster than the pavement.
     if (winter) {
-      for (const p of [-180, 1590])
-        if (!home || p < 0) prop(a.tree, p - left * 1.16, 516, 565, p > 0);
+      if (!patriki) {
+        for (const p of [-180, 1590])
+          if (!home || p < 0) prop(a.tree, p - left * 1.16, 516, 565, p > 0);
+      }
       snow(true);
     } else if (vienna) {
       prop(a.tree, -150 - left * 1.15, 460, 510);
@@ -496,6 +515,7 @@ export function createScene(
       })),
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
+      patrikiBarX: toScreen(414 + left - Math.round(left * 0.91)),
       cardX: toScreen(width - 38),
       letterX: toScreen(finale.letter),
       hotelX: toScreen(hotel.x),

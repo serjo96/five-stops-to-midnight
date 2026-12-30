@@ -1,6 +1,7 @@
 import type { Cafe } from "./cafe";
 import { rollWheels } from "./wheels";
 const assets = {
+  patriki: ["patriki-people", "luxury", "patriki-cars"],
   vienna: ["terraces", "vienna-people", "seat", "service", "sip"],
   beijing: ["luxury", "people", "walk", "walk-extra", "hotel-entry"],
   pyongyang: ["transit", "riverside-people"],
@@ -9,7 +10,7 @@ type Location = keyof typeof assets;
 type Art = Record<string, HTMLImageElement>;
 
 export async function loadCityLife(id: string) {
-  if (id !== "beijing" && id !== "pyongyang" && id !== "vienna") return;
+  if (id !== "beijing" && id !== "pyongyang" && id !== "vienna" && id !== "patriki") return;
   const art: Art = {};
   await Promise.all(
     assets[id].map(async (name) => {

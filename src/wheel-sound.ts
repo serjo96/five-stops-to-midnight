@@ -1,7 +1,7 @@
 import { updateVienna, stopVienna, startVienna } from "./vienna";
 import { renderJazz } from "./firefly";
 
-type Effect = "click" | "bell" | "glass";
+type Effect = "click" | "bell" | "glass" | "phone";
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 let sceneVolume = 1;
@@ -11,7 +11,7 @@ const playing = new Set<AudioBufferSourceNode>();
 
 // Build each effect once, then reuse its samples for every strike.
 function synthesize(audio: AudioContext, effect: Effect) {
-  const duration = { click: 0.055, bell: 1.6, glass: 1.25 }[effect];
+  const duration = { click: 0.055, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(duration * rate), rate);
   const samples = buffer.getChannelData(0);
@@ -31,6 +31,12 @@ function synthesize(audio: AudioContext, effect: Effect) {
       tone(frequency, 0.28, 0.14, i * 0.12);
       tone(frequency * 2.01, 0.16, 0.045, i * 0.12);
     });
+  } else if (effect === "phone") {
+    tone(145, 0.08, 0.16);
+    tone(290, 0.07, 0.065);
+    tone(145, 0.08, 0.13, 0.14);
+    tone(880, 0.10, 0.12, 0.25);
+    tone(1318, 0.13, 0.12, 0.32);
   } else if (effect === "glass") {
     for (const delay of [0, 0.075]) {
       const pitch = delay ? 1720 : 1540;

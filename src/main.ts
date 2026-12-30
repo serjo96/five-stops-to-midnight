@@ -18,6 +18,14 @@ const action = get("#action");
 const treeLetter = get("#tree-letter");
 const walkOn = get("#walk-on");
 const cover = get<HTMLDialogElement>("#cover");
+const booking = get<HTMLDialogElement>("#booking-phone");
+const bookingAlert = get<HTMLButtonElement>("#booking-alert");
+const patrikiBar = get<HTMLButtonElement>("#patriki-bar");
+const introLines = [
+  "Как же я люблю Москву",
+  "Совсем недавно вернулась с Пхукета",
+  "Но в Таиланде осталось ещё увидеть столицу. Бангкок",
+];
 const memories = [
   [
     "Кто бы мог подумать, что за один год столько всего случится? Столько новых мест, знакомств, воспоминаний…",
@@ -206,7 +214,7 @@ try {
     index = stop;
   }
 } catch {}
-const count = () => (get("b").textContent = collected.size + "/5");
+const count = () => (get("#album b").textContent = collected.size + "/5");
 count();
 function showCard(card: (typeof route)[number], message: string) {
   get("#album-restart").hidden = true;
@@ -272,13 +280,17 @@ get("#album").onclick = returnAlbum.onclick = showAlbum;
 get("#back").onclick = get("#close").onclick = () => dialog.close();
 window.addEventListener("blur", release);
 window.addEventListener("keydown", (e) => {
-  if (cover.open || journey.open || letter.open || bar.open || dialog.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (cover.open || journey.open || letter.open || bar.open || dialog.open || booking.open || e.repeat || e.ctrlKey || e.metaKey) return;
   if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code))
     held.add(e.code);
   if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
   else if (e.code === "KeyE" && !coffee.hidden) coffee.click();
   if (e.code === "KeyE" && !action.hidden) action.click();
   if (e.code === "KeyE" && !treeLetter.hidden) treeLetter.click();
+  if (e.code === "KeyE" && action.hidden) {
+    if (!patrikiBar.hidden) patrikiBar.click();
+    else if (!bookingAlert.hidden) bookingAlert.click();
+  }
 });
 window.addEventListener("keyup", (e) => held.delete(e.code));
 document.querySelectorAll<HTMLButtonElement>("nav button").forEach((el, i) => {
@@ -289,15 +301,16 @@ document.querySelectorAll<HTMLButtonElement>("nav button").forEach((el, i) => {
   });
   el.addEventListener("lostpointercapture", () => held.delete(code));
 });
-async function loadCity(city: (typeof route)[number]) {
+async function loadCity(city: (typeof route)[number], home = false) {
   const art = {} as Record<keyof typeof city.art, HTMLImageElement>;
-  const life = await loadCityLife(city.id);
+  const life = await loadCityLife(city.id === "moscow" && !home ? "patriki" : city.id);
   const extra = city.id === "bangkok" ? await loadBangkokArt() : undefined;
   await Promise.all(
     (Object.keys(city.art) as (keyof typeof art)[]).map(async (key) => {
       if (city.id === "beijing" && key === "tree") return;
       const image = new Image();
-      image.src = "./art/" + city.art[key];
+      const openingSky = city.id === "moscow" && !home && key === "sky";
+      image.src = "./art/" + (openingSky ? "malaya-bronnaya.webp" : city.art[key]);
       await image.decode();
       art[key] = image;
     }),
@@ -327,23 +340,48 @@ async function run() {
   let stage = 0;
   let midnightTime = 0;
   const counter = get("#strike");
-  let opening = false;
-  let discoveryUntil = 0;
-  let destinationUntil = 0;
+  let introStep = introLines.length;
+  let introUntil = 0;
+  let aside = "";
+  let asideUntil = 0;
+  let atBar = false;
+  let notified = false;
+  let phoneApproach = false;
+  let ringAt = 0;
   const speech = get("#midnight");
   const line = get("#midnight span");
-  const nextLine = get("#next-line");
   const arrival = createArrival(speech);
   let memoryRemaining = 0;
-  nextLine.onclick = () => {
+  function nextIntro(now: number) {
+    introStep++;
+    introUntil = now + 4200;
+  }
+  bookingAlert.onclick = () => {
+    release();
+    bookingAlert.hidden = true;
+    booking.showModal();
+  };
+  get("#booking-close").onclick = () => booking.close();
+  booking.onclose = () => {
+    phoneApproach = false;
+    document.body.classList.remove("phone-approach");
+    bookingAlert.hidden = true;
+    atBar = false;
+    aside = "Неделю назад вернулась из Таиланда. И вот уже снова туда лечу";
+    asideUntil = performance.now() + 5500;
+  };
+  patrikiBar.onclick = () => {
+    release();
+    atBar = true;
+    aside = "Патрики. Ну куда же без них";
+    asideUntil = performance.now() + 3000;
+    playSound("glass", 0.12);
+  };
+  speech.onclick = () => {
     if (arrival.active) arrival.skipLine();
     else if (stage === 1 && memoryRemaining > 0) skipMemory(memoryRemaining);
-    else if (opening) {
-      opening = false;
-      line.textContent = "Может, впереди меня ждут новые открытия…";
-      discoveryUntil = performance.now() + 6000;
-    } else if (discoveryUntil) discoveryUntil = performance.now();
-    else if (destinationUntil) destinationUntil = 0;
+    else if (aside) asideUntil = 0;
+    else if (introStep < introLines.length) nextIntro(performance.now());
     else if (stage === 2) midnightTime = 3;
   };
   const markers: HTMLButtonElement[] = [];
@@ -382,12 +420,12 @@ async function run() {
     const version = dialogVersion;
     visit.disabled = true;
     try {
-      const scene = await loadCity(route[destination]);
+      const arrivingHome = destination === 0 && collected.size === route.length && (route[index] === pyongyang || !finished);
+      const scene = await loadCity(route[destination], arrivingHome || finished);
       if (!dialog.open || version !== dialogVersion) return;
       await fadeTo(true);
       if (!dialog.open || version !== dialogVersion) return;
       draw = scene;
-      const arrivingHome = destination === 0 && collected.size === route.length && (route[index] === pyongyang || !finished);
       if (arrivingHome) finished = true;
       index = destination;
       try {
@@ -478,11 +516,17 @@ async function run() {
     const destinationIndex = (index + 1) % route.length;
     const destination = route[destinationIndex];
     const home = finished && index === 0;
-    opening = index === 0 && !home;
-    discoveryUntil = 0;
-    destinationUntil = 0;
+    const opening = index === 0 && !home;
+    introStep = opening ? 0 : introLines.length;
+    introUntil = 0;
+    aside = "";
+    atBar = notified = false;
+    phoneApproach = false;
+    ringAt = 0;
+    document.body.classList.remove("phone-approach");
+    bookingAlert.hidden = patrikiBar.hidden = true;
     if (!initial) resetIntro();
-    line.textContent = opening ? city.message.replace("… ", "…\n") : "Ну вот и полночь…";
+    line.textContent = opening ? introLines[0] : "Ну вот и полночь…";
     speech.classList.toggle("intro", opening);
     speech.classList.remove("memory");
     stopSound();
@@ -562,12 +606,14 @@ async function run() {
     get<HTMLImageElement>("#action img").src = "./art/" + (home ? city : destination).art.card;
     document.body.dataset.city = city.id;
     get("h1").textContent = city.name;
-    get("small").textContent = home ? "1 января 2027 · Полночь" : city.subtitle;
+    get("small").textContent = home ? "1 января 2027 · Полночь" : opening ? city.subtitle + " · Малая Бронная" : city.subtitle;
+    get("canvas").setAttribute("aria-label", "Прогулка · " + (opening ? "Патриаршие пруды" : city.name) + ". Стрелки или A и D для ходьбы, E у открытки.");
     get("#action span").hidden = !home;
     action.setAttribute("aria-label", home ? "Куда дальше в 2027 году?" : "Открыть открытку");
     document.title = "Five Stops to Midnight · " + city.name;
     action.onclick = () => {
       if (home) return future.click();
+      const firstCard = collected.size === 0 && index === 0;
       collected.add(city.id);
       try {
         localStorage.setItem("five-stops:" + city.id, "1");
@@ -575,6 +621,7 @@ async function run() {
       count();
       showCard(destination, index === 0 ? city.message : city.name + " · открытка в альбоме");
       setDestination(destinationIndex);
+      if (firstCard) travelHint.textContent += ". Собирай открытки из каждого города, чтобы сохранить воспоминания о путешествии";
       openDialog(destinationIndex === 0 ? "Домой, в Москву" : "Следующая остановка");
     };
   }
@@ -599,7 +646,7 @@ async function run() {
   start.disabled = newGame.disabled = true;
   prepareSound();
   if (restartFromCover || (!index && !finished)) startIntro();
-  draw = await loadCity(route[restartFromCover ? 0 : index]);
+  draw = await loadCity(route[restartFromCover ? 0 : index], !restartFromCover && finished);
   if (restartFromCover) resetJourney();
   get("#confirm-restart").onclick = restartGame;
   enterCity(true);
@@ -614,17 +661,27 @@ async function run() {
   function tick(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const paused = traveling || journey.open || letter.open || bar.open || dialog.open;
+    const paused = traveling || journey.open || letter.open || bar.open || dialog.open || booking.open;
+    const patriki = index === 0 && !finished;
+    if (aside && now >= asideUntil) {
+      aside = "";
+      atBar = false;
+    }
     if (!paused) arrival.advance(dt);
     if (!paused && route[index].id === "vienna") cafe.update(dt);
     if (!paused && resting && (held.has("ArrowRight") || held.has("KeyD") || held.has("touch1"))) walkOn.click();
-    const dir = paused || resting || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 : walkingHome ? 1 :
+    const end = (stage ? finale.width : route[index].width) - 76;
+    const halfway = (route[index].start + end) / 2;
+    const dir = paused || atBar || resting || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 :
+      phoneApproach ? Number(x < halfway) : walkingHome ? 1 :
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
-    const end = (stage ? finale.width : route[index].width) - 76;
-    const speed = stage ? 76 : 108;
-    x = Math.max(28, Math.min(end, x + dir * speed * dt));
+    const remaining = introStep < introLines.length
+      ? (introUntil - now) / 1000 + (introLines.length - introStep - 1) * 4.2 : 0;
+    const speed = stage ? 76 : phoneApproach
+      ? Math.max(16, Math.min(64, (halfway - x) / Math.max(0.1, remaining - 1.5))) : 108;
+    x = Math.max(28, Math.min(phoneApproach ? halfway : end, x + dir * speed * dt));
     const midpoint = finale.midnight;
     let memory = "";
     if (stage === 1) {
@@ -669,18 +726,28 @@ async function run() {
         startMoscow(stage);
       }
     }
-    if (opening && x !== prev) {
-      opening = false;
-      line.textContent = "Может, впереди меня ждут новые открытия…";
-      discoveryUntil = now + 6000;
-    }
-    if (discoveryUntil && now >= discoveryUntil) {
-      line.textContent = "Так, на Пхукете я уже была. А вот столицу Таиланда ещё не видела. Кажется, самое время начать год с неё!";
-      discoveryUntil = 0;
-      destinationUntil = now + 7000;
+    if (patriki && !paused) {
+      if (!introUntil) introUntil = now + 3500;
+      if (!aside && introStep < introLines.length && now >= introUntil) nextIntro(now);
+      if (!notified && !phoneApproach && x >= halfway - 185) {
+        phoneApproach = true;
+        document.body.classList.add("phone-approach");
+        release();
+      }
+      if (phoneApproach && !notified && x >= halfway && introStep >= introLines.length && !aside) {
+        if (!ringAt) ringAt = now + 650;
+      }
+      if (ringAt && now >= ringAt) {
+        ringAt = 0;
+        notified = true;
+        bookingAlert.hidden = false;
+        playSound("phone", 0.72);
+      }
+      const phrase = aside || introLines[introStep] || "";
+      if (line.textContent !== phrase) line.textContent = phrase;
     }
     if (!arrival.active)
-      speech.hidden = !memory && !opening && !discoveryUntil && now >= destinationUntil && !(stage === 2 && midnightTime < 3);
+      speech.hidden = !memory && !(patriki && (aside || introStep < introLines.length)) && !(stage === 2 && midnightTime < 3);
     if (stage === 4 && walkingHome && x >= finale.bench) {
       x = finale.bench;
       walkingHome = false;
@@ -706,6 +773,10 @@ async function run() {
       !table.hidden && table.matches(":hover, :focus-visible"),
       resting,
     );
+    patrikiBar.hidden = !patriki || paused || phoneApproach || atBar || pos.patrikiBarX < 45 ||
+      pos.patrikiBarX > innerWidth - 45 || Math.abs(pos.patrikiBarX - pos.heroX) > innerHeight * 0.32;
+    patrikiBar.style.left = pos.patrikiBarX + "px";
+    if (atBar) face = pos.patrikiBarX >= pos.heroX ? 1 : -1;
     const tableVisible = !paused && route[index].id === "vienna" &&
       pos.tableX > 0 && pos.tableX < innerWidth;
     table.hidden = !tableVisible || cafe.seated;

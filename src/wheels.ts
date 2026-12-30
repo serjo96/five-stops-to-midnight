@@ -52,6 +52,57 @@ const transit: Axles[] = [
     [340, 232, 20],
   ],
 ];
+
+// Full tyre radii in the 480px-wide Patriki frames.
+const patrikiAxles: Axles[] = [
+  [[120, 166, 39], [385, 166, 39]],
+  [[130, 166, 38], [368, 166, 38]],
+  [[98, 133, 34], [392, 133, 34]],
+  [[99, 133, 34], [369, 133, 34]],
+  [[103, 130, 37], [361, 130, 37]],
+];
+
+export function spinCarRims(
+  g: CanvasRenderingContext2D,
+  frame: number,
+  classic: boolean,
+  distance: number,
+) {
+  const model = classic ? frame : frame + 2;
+  const spokes = [10, 12, 12, 20, 5][model];
+  for (const [x, y, radius] of patrikiAxles[model]) {
+    g.save();
+    g.translate(x, y);
+    g.scale(radius, radius);
+    const disc = (r: number, color: string) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.fill();
+    };
+    disc(1, "#121117");
+    disc(0.92, "#302e37");
+    disc(0.80, "#17161c");
+    disc(0.74, "#c4b8a6");
+    disc(0.66, "#2b2931");
+    disc(0.52, "#555058");
+    if (model === 0 || model === 4) {
+      g.fillStyle = "#af3432";
+      g.fillRect(0.34, -0.25, 0.16, 0.5);
+    }
+    g.rotate(distance / radius);
+    g.fillStyle = "#d8ccbc";
+    const spokeWidth = model === 3 ? 0.045 : 0.10;
+    for (let i = 0; i < spokes; i++) {
+      g.rotate(2 * Math.PI / spokes);
+      g.fillRect(-spokeWidth / 2, -0.68, spokeWidth, 0.53);
+    }
+    const hub = model === 1 ? 0.42 : model === 2 ? 0.29 : 0.17;
+    disc(hub, "#d1c6b8");
+    disc(hub * 0.78, model === 4 ? "#ffc34f" : "#514b50");
+    g.restore();
+  }
+}
 const scooters: Axles[] = [
   [
     [55, 220, 24],
