@@ -869,6 +869,7 @@ async function run() {
   get("#cancel-restart").onclick = () => restart.close();
   function stopCityAudio() {
     stopSound();
+    pauseIntro();
     stopMoscow();
     stopStreet();
     resetVienna();
@@ -880,9 +881,8 @@ async function run() {
     prologueActive = traveling = true;
     release();
     stopCityAudio();
-    if (!initial) resetIntro();
+    resetIntro();
     fadeSound(1, 500);
-    startIntro(0.14);
     await showDisclaimer();
     await playPrologue();
     enterCity(initial);
@@ -1114,7 +1114,6 @@ async function run() {
   const restartFromCover = await new Promise<boolean>((resolve) => {
     start.onclick = () => {
       prepareSound();
-      if (index === 0 && !finished && !collected.size) startIntro(0.14);
       resolve(false);
     };
     newGame.onclick = () => restart.showModal();
@@ -1127,6 +1126,8 @@ async function run() {
   });
   prologueMusic();
   start.disabled = newGame.disabled = coverSound.disabled = true;
+  cover.querySelector<HTMLElement>(".cover-actions")!.style.visibility = "hidden";
+  coverSound.hidden = true;
   prepareSound();
   draw = await loadCity(route[restartFromCover ? 0 : index], !restartFromCover && finished);
   if (restartFromCover) resetJourney();

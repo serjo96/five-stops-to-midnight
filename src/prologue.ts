@@ -1,4 +1,4 @@
-import { prologueMusic, startIntro, startSurf } from "./wheel-sound";
+import { prologueMusic, startSurf } from "./wheel-sound";
 
 const chapters = [
   {
@@ -327,10 +327,7 @@ export function playPrologue() {
         stopSurf = undefined;
         index++;
         if (index === 1) prologueMusic("phuket");
-        if (index === 2) {
-          prologueMusic();
-          startIntro(0.28);
-        }
+        if (index === 2) prologueMusic();
         start = now;
         lineIndex = 0;
         lineUntil = now + titleDuration;
