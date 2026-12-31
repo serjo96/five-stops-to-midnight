@@ -1,15 +1,36 @@
 import { startSurf } from "./wheel-sound";
 
 const chapters = [
-  { duration: 4500, date: "2026", place: "Январь. Москва" },
-  { duration: 4800, date: "Февраль 2026", place: "Пхукет, Таиланд" },
-  { duration: 3200, date: "Март 2026", place: "Москва" },
+  {
+    date: "2026",
+    place: "Январь. Москва",
+    lines: [
+      "Что-то скучновато",
+      "Надо сделать этот год понасыщеннее",
+      "Интересно, куда меня занесёт?",
+    ],
+  },
+  {
+    date: "Февраль 2026",
+    place: "Пхукет, Таиланд",
+    lines: [
+      "Неплохо. Красиво, конечно. Но скучновато",
+      "Мне нужен мегаполис. Большой, живой город",
+      "И кажется, я знаю какой",
+    ],
+  },
+  { date: "Март 2026", place: "Москва", lines: [] },
 ];
+
+const titleDuration = 3200;
+const readingTime = (line: string) => Math.max(3000, line.length * 100);
+const fadeDuration = 650;
+const pause = 500;
 
 export const introLines = [
   "Как же я люблю Москву",
   "Совсем недавно вернулась с Пхукета",
-  "Но в Таиланде осталось ещё увидеть столицу. Бангкок",
+  "Неделя дома. Куда бы теперь?",
 ];
 
 const canvas = document.createElement("canvas");
@@ -256,14 +277,18 @@ export function playPrologue() {
   const dialog = document.createElement("dialog");
   dialog.id = "prologue";
   dialog.innerHTML =
-    "<div><strong></strong><span></span></div><button>Пропустить</button>";
+    '<div><strong></strong><span></span></div><button class="intro" hidden title="Следующая реплика"></button><button>Пропустить</button>';
   dialog.prepend(canvas);
   document.body.append(dialog);
   const title = dialog.querySelector("div")!;
   const date = dialog.querySelector("strong")!;
   const place = dialog.querySelector("span")!;
-  const skip = dialog.querySelector("button")!;
-  const start = performance.now();
+  const [speech, skip] = dialog.querySelectorAll("button");
+  let index = 0;
+  let start = performance.now();
+  let lineIndex = 0;
+  let lineUntil = start + titleDuration;
+  let end = 0;
   let frame = 0;
   let stopSurf: (() => void) | undefined;
   return new Promise<void>((resolve) => {
@@ -274,6 +299,19 @@ export function playPrologue() {
       dialog.remove();
       resolve();
     }
+    function nextLine(now: number) {
+      const line = chapters[index].lines[lineIndex++];
+      speech.hidden = !line;
+      if (line) {
+        speech.textContent = line;
+        lineUntil = now + readingTime(line);
+      } else {
+        end = now + pause + fadeDuration;
+      }
+    }
+    dialog.onclick = (event) => {
+      if (event.target !== skip && !speech.hidden) nextLine(performance.now());
+    };
     skip.onclick = finish;
     dialog.oncancel = (event) => {
       event.preventDefault();
@@ -281,32 +319,43 @@ export function playPrologue() {
     };
     dialog.showModal();
     function render(now: number) {
-      let elapsed = now - start;
-      const chapter = chapters.find((item) => {
-        if (elapsed < item.duration) return true;
-        elapsed -= item.duration;
-        return false;
-      });
+      if (end && now >= end) {
+        stopSurf?.();
+        stopSurf = undefined;
+        index++;
+        start = now;
+        lineIndex = 0;
+        lineUntil = now + titleDuration;
+        end = index === 2 ? now + titleDuration : 0;
+      }
+      const chapter = chapters[index];
       if (!chapter) {
         document.body.animate([{ opacity: 0 }, { opacity: 1 }], 550);
         return finish();
       }
-      const index = chapters.indexOf(chapter);
-      const remaining = chapter.duration - elapsed;
-      if (index === 1 && !stopSurf) stopSurf = startSurf(remaining / 1000);
+      if (index === 1 && !stopSurf) {
+        const totalReadingTime = chapter.lines.reduce(
+          (total, line) => total + readingTime(line),
+          0,
+        );
+        stopSurf = startSurf((titleDuration + totalReadingTime + pause + fadeDuration) / 1000);
+      }
+      if (!end && now >= lineUntil) nextLine(now);
+      const elapsed = now - start;
+      const remaining = end ? end - now : Infinity;
       const t = elapsed / 1000;
-      const zoom = 1 + (0.035 * elapsed) / chapter.duration;
+      const zoom = 1 + (0.035 * Math.min(elapsed, 12000)) / 12000;
       ctx.setTransform(zoom, 0, 0, zoom, 240 * (1 - zoom), 135 * (1 - zoom));
       if (index === 0) moscow(t);
       if (index === 1) phuket(t);
       ctx.resetTransform();
-      const fade = Math.min(1, elapsed / 650, remaining / 650);
+      const fade = Math.min(1, elapsed / fadeDuration, remaining / fadeDuration);
       rect(0, 0, 480, 270, `rgba(6,8,18,${index === 2 ? 1 : 1 - fade})`);
       if (date.textContent !== chapter.date) {
         date.textContent = chapter.date;
         place.textContent = chapter.place;
       }
-      title.style.opacity = String(fade);
+      title.style.opacity = String(Math.max(0, Math.min(fade, (titleDuration - elapsed) / 500)));
       place.style.opacity = String(
         Math.max(0, Math.min(1, (elapsed - (index === 0 ? 1450 : 550)) / 600)),
       );

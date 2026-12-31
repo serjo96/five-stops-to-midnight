@@ -129,6 +129,7 @@ export function fadeSound(target: number, duration: number) {
   master.gain.linearRampToValueAtTime(target, now + duration / 1000);
 }
 
+const trackGains = new WeakMap<HTMLAudioElement, GainNode>();
 function music(file: string, volume: number) {
   prepareSound();
   const track = new Audio(`./sound/${file}.mp3`);
@@ -137,6 +138,7 @@ function music(file: string, volume: number) {
     const gain = context.createGain();
     gain.gain.value = volume;
     context.createMediaElementSource(track).connect(gain).connect(master);
+    trackGains.set(track, gain);
   } else {
     track.volume = volume;
   }
@@ -150,18 +152,26 @@ let beijing: HTMLAudioElement | undefined;
 const cityMusic: Record<string, HTMLAudioElement> = {};
 let magazineTrack: HTMLAudioElement | undefined;
 let fadeFrame = 0;
-
+function setTrackLevel(track: HTMLAudioElement, value: number) {
+  const gain = trackGains.get(track);
+  if (gain) gain.gain.value = value;
+  else track.volume = value;
+}
 function crossfadeMagazine(track: HTMLAudioElement, opening: boolean) {
   const city = cityMusic.pyongyang;
   cancelAnimationFrame(fadeFrame);
   const start = performance.now();
-  const initial = track.volume;
+  const initial = trackGains.get(track)?.gain.value ?? track.volume;
   function fade(now: number) {
     const progress = Math.min(1, Math.max(0, (now - start) / 650));
-    track.volume = initial + (Number(opening) - initial) * progress;
-    if (city) city.volume = 1 - track.volume * 0.88;
+    const level = initial + ((opening ? 0.55 : 0) - initial) * progress;
+    setTrackLevel(track, level);
+    if (city) setTrackLevel(city, 0.5 * (1 - level / 0.55 * 0.88));
     if (progress < 1) fadeFrame = requestAnimationFrame(fade);
-    else if (!opening) track.pause();
+    else if (!opening) {
+      track.pause();
+      magazineTrack = undefined;
+    }
   }
   fadeFrame = requestAnimationFrame(fade);
 }
@@ -170,18 +180,21 @@ export function playMagazine() {
   if (muted || magazineTrack) return;
   const track = music("korea", 0.55);
   magazineTrack = track;
-  track.volume = 0;
+  setTrackLevel(track, 0);
   void track.play().then(() => {
-    if (magazineTrack === track) crossfadeMagazine(track, true);
+    if (magazineTrack === track && !track.paused) crossfadeMagazine(track, true);
   }).catch(() => {
-    if (magazineTrack === track) stopMagazine();
+    if (magazineTrack === track) stopMagazine(true);
   });
 }
 
-export function stopMagazine() {
+export function stopMagazine(immediate = false) {
   if (!magazineTrack) return;
-  crossfadeMagazine(magazineTrack, false);
+  if (!immediate) return crossfadeMagazine(magazineTrack, false);
+  cancelAnimationFrame(fadeFrame);
+  magazineTrack.pause();
   magazineTrack = undefined;
+  if (cityMusic.pyongyang) setTrackLevel(cityMusic.pyongyang, 0.5);
 }
 
 export function startCityMusic(id: "vienna" | "pyongyang") {
@@ -193,7 +206,7 @@ export function startCityMusic(id: "vienna" | "pyongyang") {
 }
 
 export function stopCityMusic() {
-  stopMagazine();
+  stopMagazine(true);
   for (const track of Object.values(cityMusic)) track.pause();
 }
 

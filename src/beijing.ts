@@ -22,6 +22,7 @@ export class BeijingWalk {
   private readonly dialog = document.querySelector<HTMLDialogElement>("#window-display")!;
   phrase = "";
   purchased = false;
+  near = false;
 
   constructor(release: () => void) {
     this.dialog.querySelector("p")!.textContent = lines.boutique;
@@ -58,7 +59,7 @@ export class BeijingWalk {
     buyAll.onclick = () => purchase(dresses);
     this.dialog.querySelector<HTMLButtonElement>("#leave-shop")!.onclick = () => this.dialog.close();
     this.button.onclick = () => {
-      if (this.button.hidden || this.dialog.open) return;
+      if (!this.near || this.dialog.open) return;
       release();
       if (this.shopped) {
         this.response = "";
@@ -83,6 +84,10 @@ export class BeijingWalk {
     return dresses.some(dress => ownsOutfit(dress.id));
   }
 
+  get viewingWindow() {
+    return this.phrase === lines.repeat;
+  }
+
   get open() {
     return this.dialog.open;
   }
@@ -96,6 +101,7 @@ export class BeijingWalk {
     this.button.hidden = true;
     this.shown.clear();
     this.purchased = false;
+    this.near = false;
     this.remaining = this.gap = 0;
     this.phrase = this.response = "";
   }
@@ -107,8 +113,8 @@ export class BeijingWalk {
 
   update(dt: number, x: number, end: number, distance: number, passingCar: number | undefined) {
     const near = x > 850 && Math.abs(distance) < 125;
-    this.button.hidden = !near || this.open;
-    this.button.textContent = this.shopped ? "Посмотреть витрину" : "Зайти в бутик";
+    this.near = near;
+    this.button.hidden = !near || this.open || this.shopped;
     if (this.open) return;
     if (this.response) {
       this.say(this.response);

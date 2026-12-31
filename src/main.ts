@@ -185,7 +185,6 @@ spin.onclick = async () => {
 const door = get<HTMLButtonElement>("#vaso-entry");
 const bar = get<HTMLDialogElement>("#firefly");
 const toast = get<HTMLButtonElement>("#toast");
-const pan = get(".bar-pan");
 const caption = get(".bar-caption");
 type BarLine = readonly [speaker: string, text: string];
 const withAustrians: BarLine[] = [];
@@ -254,7 +253,6 @@ function openFirefly() {
   bar.showModal();
   stopStreet();
   startJazz();
-  pan.scrollLeft = pan.scrollWidth - pan.clientWidth;
   showFireflyLine();
   caption.focus();
 };
@@ -571,6 +569,14 @@ async function run() {
     else if (introStep < introLines.length) nextIntro(performance.now());
   };
   document.addEventListener("click", (event) => {
+    if (route[index].id === "beijing" && beijingWalk.viewingWindow) {
+      beijingWalk.skip();
+      speech.hidden = true;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  document.addEventListener("click", (event) => {
     if (traveling || phoneApproach) return;
     if (route[index].id === "beijing" && beijingWalk.phrase && event.target instanceof Element &&
       !event.target.closest("dialog, header, #boutique, [data-point], #midnight")) {
@@ -671,10 +677,19 @@ async function run() {
   const restart = get<HTMLDialogElement>("#restart-confirm");
   get("#album-restart").onclick = get("#restart").onclick = () => restart.showModal();
   get("#cancel-restart").onclick = () => restart.close();
+  function stopCityAudio() {
+    stopSound();
+    stopMoscow();
+    stopStreet();
+    resetVienna();
+    stopCityMusic();
+    stopBeijing();
+  }
   let prologueActive = false;
   async function openPatriki(initial: boolean) {
     prologueActive = traveling = true;
     release();
+    stopCityAudio();
     resetIntro();
     await playPrologue();
     enterCity(initial);
@@ -751,8 +766,7 @@ async function run() {
     line.textContent = opening ? introLines[0] : "Ну вот и полночь…";
     speech.classList.toggle("intro", opening || city.id === "beijing");
     speech.classList.remove("memory");
-    stopSound();
-    stopMoscow();
+    stopCityAudio();
     videoCall.reset();
     stage = home ? 1 : 0;
     speech.disabled = home;
@@ -761,10 +775,6 @@ async function run() {
     counter.hidden = true;
     counter.textContent = "";
     speech.hidden = true;
-    stopStreet();
-    resetVienna();
-    stopCityMusic();
-    stopBeijing();
     const beijing = city.id === "beijing";
     const vienna = city.id === "vienna";
     if (vienna) agent.load();
@@ -1090,7 +1100,7 @@ async function run() {
       }
       const marker = markers[i];
       if (inBeijing) {
-        marker.disabled = get("#boutique").hidden;
+        marker.disabled = !beijingWalk.near;
         marker.classList.toggle("near", !marker.disabled);
       }
       marker.hidden = point.x < 12 || point.x > innerWidth - 12 || paused;
@@ -1110,8 +1120,8 @@ async function run() {
       if (point.name === magazine.name) {
         marker.onclick = () => issue.pickup(marker, pos.heroX);
         const near = Math.abs(magazine.x - x) <= magazine.reach;
-        marker.hidden ||= issue.picked || Boolean(tourLines.length);
-        marker.disabled = !near;
+        marker.hidden ||= issue.picked;
+        marker.disabled = !near || Boolean(tourLines.length);
         marker.classList.toggle("near", near);
       } else if (touring) {
         const inset = Math.max(0, point.x - innerWidth + 48);
@@ -1128,7 +1138,7 @@ async function run() {
       const speakerX = inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX :
         touring && tourLines[0]?.startsWith("Гид:") ? pos.guideX : pos.heroX;
       let center = Math.max(margin, Math.min(innerWidth - margin, speakerX));
-      if (inBeijing && !get("#boutique").hidden) {
+      if (inBeijing && beijingWalk.near) {
         const display = pos.points[0];
         const rightEdge = display.x - display.width / 2 - 8;
         center = Math.max(margin, Math.min(center, rightEdge - speech.offsetWidth / 2));
@@ -1148,9 +1158,12 @@ async function run() {
     treeLetter.style.left = pos.letterX + "px";
     positionCharms(stage === 5, pos.treeX, pos.scale);
     const afterShopping = inBeijing && beijingWalk.purchased;
-    action.hidden = (touring && (paused || Boolean(tourLines.length))) || (inBeijing && (paused || (!afterShopping && !beijingWalk.ready))) || (inBangkok && (evening < 2 || arrival.active || paused || tourLines.length > 0)) || (stage > 0 && x < end) || (!afterShopping && pos.cardX > innerWidth - cardMargin);
+    const atEnd = x >= end - 36;
+    const cardRight = innerWidth - cardMargin;
+    const keepCardVisible = afterShopping || atEnd;
+    action.hidden = (touring && (paused || Boolean(tourLines.length))) || (inBeijing && (paused || (!afterShopping && !beijingWalk.ready))) || (inBangkok && (evening < 2 || arrival.active || paused || tourLines.length > 0)) || (stage > 0 && x < end) || (!keepCardVisible && pos.cardX > cardRight);
     action.toggleAttribute("disabled", afterShopping && !beijingWalk.ready);
-    action.style.left = (afterShopping ? Math.min(pos.cardX, innerWidth - cardMargin) : pos.cardX) + "px";
+    action.style.left = (keepCardVisible ? Math.min(pos.cardX, cardRight) : pos.cardX) + "px";
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

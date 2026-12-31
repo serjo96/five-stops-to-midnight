@@ -177,15 +177,20 @@ export function createScene(
       const progress = clamp((left - start) / (c.width - W - start), 0, 1);
       const center = 415 + 285 * progress;
       shift = clamp(center - W / 2, 0, 950 - W);
-      const crop = Math.floor(a.sky.height * 0.69);
-      g.drawImage(a.sky, 0, 0, a.sky.width, crop, -shift, 0, 950, 322);
-      for (let y = 261; y < 321; y += 3) {
+      const crop = Math.floor(a.sky.height * 0.68);
+      const waterBottom = 340;
+      g.drawImage(a.sky, 0, 0, a.sky.width, crop, -shift, 0, 950, waterBottom);
+      for (let y = 276; y < 339; y += 3) {
         const shimmer = reducedMotion.matches ? 0 : Math.sin(t * 1.4 + y * 1.2) * 1.1;
-        g.drawImage(a.sky, 0, y / 322 * crop, a.sky.width, crop * 3 / 322,
-          -shift + shimmer, y, 950, 3);
+        g.drawImage(a.sky, 0, y / waterBottom * crop, a.sky.width, crop * 3 / waterBottom,
+          -shift + shimmer - 2, y, 954, 3);
       }
-      for (let tile = -(left % 475); tile < W; tile += 475)
-        g.drawImage(a.path, Math.floor(tile), 250, 476, 201);
+      // Tile one complete balustrade bay, cutting halfway between the posts.
+      const bay = 443;
+      const span = 250;
+      for (let tile = -(left % span); tile < W; tile += span) {
+        g.drawImage(a.path, 278, 0, bay, a.path.height, tile, 250, span, 201);
+      }
     } else if (patriki) {
       const panoramaWidth = 1350;
       const shift = Math.round(left * 0.91);
@@ -546,7 +551,7 @@ export function createScene(
         { x: 550 - shift, y: 282, width: 120, height: 56 },
         { x: 700 - shift, y: 145, width: 70, height: 220 },
         { x: 1050 - ((cityTime * 15) % 1360) - left, y: 358, width: 48, height: 72 },
-        { x: magazine.x - left, y: 404, width: 48, height: 48 },
+        { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
         { name: "Трамвай", x: tramX - left, y: 265 },
         { name: "Собор Святого Стефана", x: 480 - sx, y: 155 },
