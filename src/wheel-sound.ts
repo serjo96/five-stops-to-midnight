@@ -197,6 +197,11 @@ export function stopMagazine(immediate = false) {
   if (cityMusic.pyongyang) setTrackLevel(cityMusic.pyongyang, 0.5);
 }
 
+export function quietPyongyang(quiet: boolean) {
+  const track = cityMusic.pyongyang;
+  if (track) setTrackLevel(track, quiet ? 0.12 : 0.5);
+}
+
 export function startCityMusic(id: "vienna" | "pyongyang") {
   if (muted) return;
   prepareSound();

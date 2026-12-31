@@ -46,7 +46,7 @@ export function drawCityLife(
   width: number,
   light: (x: number, y: number, w: number, h: number, color: string) => void,
   cafe?: Cafe,
-  guide?: { x: number; face: number; steps: number },
+  guide?: { x: number; face: number; steps: number; waitingX?: number; second?: boolean },
 ) {
   const visible = (x: number, margin: number) =>
     x + margin >= left && x - margin <= left + width;
@@ -231,7 +231,11 @@ export function drawCityLife(
     g.fillStyle = "#211d374d";
     g.fillRect(left, 284, width, 1);
     vehicle(3, trolley, 370, 89, true);
-    if (guide) pedestrian(0, guide.x, 397, 76, guide.face, guide.steps || undefined);
+    if (guide) {
+      if (guide.waitingX !== undefined) pedestrian(0, guide.waitingX, 397, 76, guide.face);
+      if (guide.waitingX === undefined || guide.second)
+        pedestrian(guide.second ? 1 : 0, guide.x, 397, 76, guide.face, guide.steps || undefined);
+    }
     for (const [row, x, y, delay] of [
       [1, 550, 395, 0.65],
       [2, 496, 400, 1.2],

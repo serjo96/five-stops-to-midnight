@@ -44,6 +44,10 @@
     <div id="strike" hidden></div>
     <section id="phone" aria-label="Телефон героини" hidden>
       <div class="phone-body">
+        <div id="offline" hidden>
+          <div class="phone-title">Нет подключения к интернету</div>
+          <button id="offline-line" type="button" aria-live="polite"></button>
+        </div>
         <div class="phone-title">ChatGPT</div>
         <div class="conversation" aria-live="polite">
           <div class="prompt"></div>
@@ -70,6 +74,11 @@
         </article>
       </div>
     </dialog>
+    <div id="tour-actions" hidden>
+      <button id="smoke-break" type="button">Отойти покурить</button>
+      <button id="tour-phone" type="button">Телефон</button>
+      <button id="kitchen" type="button">Спросить о поездках</button>
+    </div>
     <header>
       <div>
         <h1></h1>

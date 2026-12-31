@@ -1515,27 +1515,27 @@ body.agent { background: #070811; }
 
 #boutique {
   position: fixed;
-  top: 28%;
+  top: 42%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  border-color: #ffda90;
-  box-shadow: 0 0 14px #ffbf47a8;
+  transform: translate(-50%, -100%);
+  border-color: #d8ac64;
+  background: #231c35ed;
+  color: #ffe8ac;
+  padding: 7px 10px;
+  box-shadow: 0 2px 5px #17122866;
   font-size: 14px;
   white-space: nowrap;
 }
 
 [data-city="beijing"] #midnight { z-index: 1; }
-[data-city="beijing"] [data-point].near::after { display: none; }
-[data-city="beijing"] [data-point].near {
-  cursor: pointer;
-  border: 3px solid #fff4bb;
-  background: #ffda7938;
-  box-shadow: 0 0 0 2px #8f3919, 0 0 22px 7px #ffb527, inset 0 0 18px #ffe299;
-  border-radius: 5px;
-}
-[data-city="beijing"] [data-point].near:is(:hover,:focus-visible) {
-  background: #ffdd754a;
-  box-shadow: 0 0 0 2px #a74b19, 0 0 30px 10px #ffdd77, inset 0 0 20px #ffe9b4;
+[data-city="beijing"] [data-point]::after { display: none; }
+[data-city="beijing"] [data-point].near { cursor: pointer; }
+#window-display .dresses button[data-owned="Куплено"]::after {
+  content: attr(data-owned);
+  display: block;
+  color: #ffda90;
+  font-size: 12px;
+  margin-top: 4px;
 }
 #window-display {
   width: min(96vw, 610px);
@@ -1593,6 +1593,36 @@ body.agent { background: #070811; }
   background: #090b2855;
 }
 
+#tour-actions {
+  position: fixed;
+  top: max(4vh, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 1;
+}
+#tour-actions button {
+  padding: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  #tour-actions {
+    top: calc(max(4vh, env(safe-area-inset-top)) + 64px);
+    left: 4vw;
+    transform: none;
+    flex-wrap: wrap;
+  }
+  #tour-actions button { font-size: 12px; }
+}
+#offline:not([hidden]) ~ * { display: none; }
+#offline-line {
+  width: 100%;
+  margin-top: 16px;
+  text-align: left;
+  line-height: 1.5;
+}
 :is([data-city="pyongyang"], [data-city="vienna"]) #midnight {
   top: 65%;
   transform: translate(-50%, -100%);
@@ -1601,6 +1631,11 @@ body.agent { background: #070811; }
   line-height: 1.4;
   z-index: 1;
 }
+[data-city="pyongyang"] #midnight.memory {
+  font-style: italic;
+  background: #eee3fc;
+}
+[data-city="pyongyang"] #midnight.memory::after { border-top-color: #eee3fc; }
 
 :is([data-city="pyongyang"], [data-city="vienna"]) [data-point] {
   min-width: 44px;

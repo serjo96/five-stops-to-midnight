@@ -125,7 +125,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -162,6 +162,13 @@ export function createScene(
           0,
           950 - W,
         );
+    // Reveal the dress before the player reaches the shop on narrow screens.
+    if (beijing && W < 420) {
+      const approach = clamp((x - 690) / 160, 0, 1);
+      const displayX = points.beijing[0].x;
+      const reveal = Math.max(0, displayX - W * 0.84 - sx);
+      sx += Math.min(950 - W - sx, reveal * approach);
+    }
     // Let the eastern facade enter the frame on portrait screens.
     if (vienna && W < 420) {
       const progress = clamp((left - freeTable) / (c.width - W - freeTable), 0, 1);
@@ -231,6 +238,22 @@ export function createScene(
     if (beijing) {
       g.save();
       g.globalCompositeOperation = "lighter";
+      if (boutiqueNear) {
+        const glass = points.beijing[0];
+        const center = glass.x - sx;
+        const top = glass.y - glass.height / 2;
+        g.beginPath();
+        g.rect(center - glass.width / 2, top, glass.width, glass.height);
+        g.clip();
+        const glow = 0.25 + 0.06 * Math.sin(cityTime * 2);
+        light(center, glass.y, 32, 64, "rgba(255,202,96," + glow + ")");
+        g.fillStyle = "#ffdd8c99";
+        g.fillRect(center - 22, top + 1, 44, 1);
+        g.fillRect(center - 22, top + glass.height - 2, 44, 1);
+      }
+      g.restore();
+      g.save();
+      g.globalCompositeOperation = "lighter";
       for (const [i, tower] of [340, 555, 700].entries()) {
         const pulse = 0.5 + 0.5 * Math.sin(cityTime * 0.7 + i * 2);
         light(tower - sx, i === 1 ? 95 : 165, 24, 105, "rgba(72,178,255," + pulse * 0.22 + ")");
@@ -283,7 +306,7 @@ export function createScene(
     let tramX = 0;
     const guideX = x + 62;
     if (riverside && life) {
-      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps });
+      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, waitingX, second });
     }
     if (riverside) {
       for (const p of c.lamps) {

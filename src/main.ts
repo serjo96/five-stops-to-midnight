@@ -1,6 +1,6 @@
 import { createMagazine, magazine } from "./korea";
 import { createVideoCall, positionCharms } from "./finale";
-import { welcome, farewell, stops } from "./pyongyang";
+import { welcome, farewell, stops, visitStop, smokeBreak, secondGuideThought, kitchenLines, phoneLines, returnQuestion, returnAnswer } from "./pyongyang";
 import "./style.css";
 import { BeijingWalk } from "./beijing";
 import { createVaso } from "./vaso";
@@ -14,7 +14,7 @@ function saveEvening(step: number) {
 import { createCafe, freeTable } from "./cafe";
 import { loadCityLife } from "./city-life";
 import { createArrival } from "./arrival";
-import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
+import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic, quietPyongyang } from "./wheel-sound";
 import { resetVienna, viennaThoughts } from "./vienna";
 import { createGallery } from "./gallery";
 import { resetWardrobe, unlockOutfit } from "./wardrobe";
@@ -364,11 +364,19 @@ let visitCity: (destination: number) => void;
 get("#album").onclick = returnAlbum.onclick = showAlbum;
 get("#back").onclick = get("#close").onclick = () => dialog.close();
 window.addEventListener("blur", release);
+const tourActions = get("#tour-actions");
+const offline = get("#offline");
+const offlineLine = get("#offline-line");
+const phone = get("#phone");
 let tourLines: string[] = [];
 const beijingWalk = new BeijingWalk(release);
 window.addEventListener("keydown", (e) => {
   if (get<HTMLDialogElement>("#korea").open || agent.active || gallery.open || beijingWalk.open || cafeMenu.open || document.querySelector("#prologue")) return;
   if (get<HTMLDialogElement>("#vaso").open || cover.open || journey.open || videoCall.open || letter.open || bar.open || dialog.open || booking.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (!offline.hidden) {
+    if (e.code === "KeyE") offlineLine.click();
+    return;
+  }
   if (route[index].id === "vienna" && e.code === "KeyE") {
     if (tourLines.length) get("#midnight").click();
     else if (!coffee.hidden) coffee.click();
@@ -543,8 +551,52 @@ async function run() {
   };
   let onTourEnd: (() => void) | undefined;
   const issue = createMagazine(speak);
+  const visited = new Set<number>();
+  const smoke = get("#smoke-break");
+  const kitchen = get("#kitchen");
+  let waitingAt: number | undefined;
+  let breakTime = 0;
+  let leftGuide = false;
+  let secondGuide = false;
+  let farewellPause = 0;
+  let phoneStep = 0;
+
+  smoke.onclick = () => speak(smokeBreak, () => {
+    waitingAt = x;
+    breakTime = 0;
+    leftGuide = secondGuide = false;
+  });
+  kitchen.onclick = () => speak(kitchenLines);
+  get("#tour-phone").onclick = () => {
+    release();
+    tourActions.hidden = action.hidden = true;
+    for (const marker of markers) marker.hidden = true;
+    phoneStep = 0;
+    offlineLine.textContent = phoneLines[phoneStep];
+    offline.hidden = phone.hidden = false;
+    offlineLine.focus();
+  };
+  offlineLine.onclick = () => {
+    phoneStep++;
+    if (phoneStep < phoneLines.length) offlineLine.textContent = phoneLines[phoneStep];
+    else offline.hidden = phone.hidden = true;
+  };
+
+  function finishTour(collectCard: () => void) {
+    waitingAt = undefined;
+    secondGuide = false;
+    speak(farewell, () => {
+      quietPyongyang(true);
+      farewellPause = window.setTimeout(() => {
+        farewellPause = 0;
+        quietPyongyang(false);
+        speak([returnQuestion, returnAnswer(issue.picked)], collectCard);
+      }, 1300);
+    });
+  }
   function speak(lines: string[], done?: () => void) {
     release();
+    tourActions.hidden = true;
     tourLines = [...lines];
     onTourEnd = done;
     action.hidden = true;
@@ -555,8 +607,9 @@ async function run() {
       tourLines.shift();
       if (!tourLines.length) {
         speech.hidden = true;
-        onTourEnd?.();
+        const done = onTourEnd;
         onTourEnd = undefined;
+        done?.();
       }
       return;
     }
@@ -740,6 +793,13 @@ async function run() {
     approachingPoster = false;
     agentOrigin = undefined;
     const city = route[index];
+    visited.clear();
+    waitingAt = undefined;
+    secondGuide = false;
+    tourActions.hidden = offline.hidden = true;
+    clearTimeout(farewellPause);
+    if (farewellPause) quietPyongyang(false);
+    farewellPause = 0;
     issue.reset();
     beijingWalk.reset();
     tourLines = [];
@@ -854,7 +914,7 @@ async function run() {
     }
     action.onclick = () => {
       if (riverside) {
-        if (!tourLines.length) speak(farewell, collectCard);
+        if (!tourLines.length && !farewellPause) finishTour(collectCard);
         return;
       }
       collectCard();
@@ -920,7 +980,7 @@ async function run() {
     const wasAgent = agent.active;
     agent.update(now);
     if (wasAgent && !agent.active) unlockOutfit("tuxedo");
-    const paused = videoCall.open || issue.open || agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
+    const paused = !offline.hidden || Boolean(farewellPause) || videoCall.open || issue.open || agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
     if (paused) approachingPoster = false;
     const patriki = index === 0 && !finished;
     if (aside && now >= asideUntil) {
@@ -1021,6 +1081,21 @@ async function run() {
     }
     steps += Math.abs(x - prev);
     if (beijingWalk.open) face = 1;
+    const touring = route[index] === pyongyang;
+    if (touring && waitingAt !== undefined && !paused && !tourLines.length) {
+      const distance = Math.abs(x - waitingAt);
+      if (distance > 90) leftGuide = true;
+      if (leftGuide && distance < 45) {
+        waitingAt = undefined;
+        secondGuide = false;
+      } else if (!secondGuide && distance > 0) {
+        breakTime += dt;
+        if (leftGuide && breakTime >= 3) {
+          secondGuide = true;
+          speak([secondGuideThought]);
+        }
+      }
+    }
     const pos = draw(
       x,
       face,
@@ -1035,13 +1110,19 @@ async function run() {
       resting,
       agent,
       companionX,
+      waitingAt === undefined ? undefined : waitingAt + 62,
+      secondGuide,
+      inBeijing && beijingWalk.near && !paused,
     );
     const inBangkok = route[index].id === "bangkok";
     if (inBangkok && tourLines.length) {
       line.textContent = tourLines[0];
       speech.hidden = paused;
     }
-    const touring = route[index] === pyongyang;
+    const guideAway = waitingAt !== undefined && !secondGuide;
+    tourActions.hidden = !touring || paused || guideAway || Boolean(tourLines.length);
+    smoke.hidden = waitingAt !== undefined;
+    kitchen.hidden = x < 470 || x > 780;
     const inVienna = route[index].id === "vienna";
     if (inVienna && !paused && agentOrigin !== undefined && Math.abs(x - agentOrigin) >= 85) {
       agentOrigin = undefined;
@@ -1051,12 +1132,13 @@ async function run() {
     if (touring || inVienna) {
       const phrase = tourLines[0] || (inVienna ? aside : "");
       speech.hidden = paused || !phrase;
+      if (touring) speech.classList.toggle("memory", phrase.startsWith("Даша (про себя):"));
       if (phrase && line.textContent !== phrase) line.textContent = phrase;
     }
     if (inBeijing) {
       const display = pos.points[0];
       const distance = (display.x - pos.heroX) * 450 / innerHeight;
-      if (!paused) beijingWalk.update(dt, x, end, distance, pos.passingCar);
+      if (!paused) beijingWalk.update(dt, x, end, distance, pos.passingCar, display.x);
       else get("#boutique").hidden = true;
       speech.hidden = paused || !beijingWalk.phrase;
       if (line.textContent !== beijingWalk.phrase) line.textContent = beijingWalk.phrase;
@@ -1093,7 +1175,7 @@ async function run() {
             release();
             gallery.show();
           }
-          else speak(inVienna ? viennaThoughts[point.name] : stops[i].lines);
+          else speak(inVienna ? viennaThoughts[point.name] : visitStop(i, visited));
         };
         document.body.append(button);
         markers.push(button);
@@ -1126,7 +1208,7 @@ async function run() {
       } else if (touring) {
         const inset = Math.max(0, point.x - innerWidth + 48);
         marker.style.setProperty("--point-inset", inset + "px");
-        marker.hidden ||= Boolean(tourLines.length) || Math.abs(stops[i].near - x) > 80;
+        marker.hidden ||= guideAway || Boolean(tourLines.length) || Math.abs(stops[i].near - x) > 80;
       }
       marker.style.left = point.x + "px";
       marker.style.top = point.y + "px";

@@ -56,12 +56,12 @@ export class BeijingWalk {
     buyOne.onclick = () => {
       if (selected) purchase([selected]);
     };
-    buyAll.onclick = () => purchase(dresses);
+    buyAll.onclick = () => purchase(dresses.filter(dress => !ownsOutfit(dress.id)));
     this.dialog.querySelector<HTMLButtonElement>("#leave-shop")!.onclick = () => this.dialog.close();
     this.button.onclick = () => {
       if (!this.near || this.dialog.open) return;
       release();
-      if (this.shopped) {
+      if (this.soldOut) {
         this.response = "";
         if (this.phrase === lines.repeat) this.skip();
         else this.say(lines.repeat);
@@ -69,19 +69,22 @@ export class BeijingWalk {
       }
       this.button.hidden = true;
       this.shown.add("boutique");
-      if (this.phrase === lines.boutique) {
-        this.phrase = "";
-        this.remaining = 0;
-      }
+      this.skip();
+      this.response = "";
       selected = undefined;
       buyOne.disabled = true;
-      cards.forEach(card => card.setAttribute("aria-pressed", "false"));
+      cards.forEach((card, index) => {
+        const owned = ownsOutfit(dresses[index].id);
+        card.disabled = owned;
+        card.setAttribute("aria-pressed", "false");
+        card.dataset.owned = owned ? "Куплено" : "";
+      });
       this.dialog.showModal();
     };
   }
 
-  private get shopped() {
-    return dresses.some(dress => ownsOutfit(dress.id));
+  private get soldOut() {
+    return dresses.every(dress => ownsOutfit(dress.id));
   }
 
   get viewingWindow() {
@@ -111,10 +114,15 @@ export class BeijingWalk {
     this.phrase = "";
   }
 
-  update(dt: number, x: number, end: number, distance: number, passingCar: number | undefined) {
+  update(dt: number, x: number, end: number, distance: number, passingCar: number | undefined, windowX: number) {
     const near = x > 850 && Math.abs(distance) < 125;
     this.near = near;
-    this.button.hidden = !near || this.open || this.shopped;
+    this.button.hidden = !near || this.open || this.soldOut;
+    if (!this.button.hidden) {
+      const margin = this.button.offsetWidth / 2 + 8;
+      const center = Math.max(margin, Math.min(innerWidth - margin, windowX));
+      this.button.style.left = center + "px";
+    }
     if (this.open) return;
     if (this.response) {
       this.say(this.response);
@@ -133,7 +141,7 @@ export class BeijingWalk {
       ["towers", x >= 485],
       ["walk", x >= 625],
       ["car", x >= 730 && x < 930 && passingCar !== undefined && Math.abs(passingCar - x) < 40],
-      ["boutique", near && !this.shopped],
+      ["boutique", near && !this.soldOut],
       ["farewell", x >= end - 38],
       ["impression", x >= end],
     ];
