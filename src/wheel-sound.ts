@@ -1,7 +1,7 @@
 import { updateVienna, stopVienna, startVienna } from "./vienna";
 import { renderJazz } from "./firefly";
 
-type Effect = "click" | "bell" | "glass" | "phone";
+type Effect = "click" | "shipBell" | "bell" | "glass" | "phone";
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 let sceneVolume = 1;
@@ -11,7 +11,7 @@ const playing = new Set<AudioBufferSourceNode>();
 
 // Build each effect once, then reuse its samples for every strike.
 function synthesize(audio: AudioContext, effect: Effect) {
-  const duration = { click: 0.055, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
+  const duration = { click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(duration * rate), rate);
   const samples = buffer.getChannelData(0);
@@ -26,6 +26,15 @@ function synthesize(audio: AudioContext, effect: Effect) {
     tone(1360, 0.006, 0.17);
     tone(2450, 0.003, 0.12);
     tone(740, 0.007, 0.12, 0.006);
+  } else if (effect === "shipBell") {
+    tone(472, 0.85, 0.26);
+    tone(945, 0.65, 0.32);
+    tone(952, 0.59, 0.14);
+    tone(1134, 0.51, 0.2);
+    tone(1420, 0.38, 0.17);
+    tone(1982, 0.24, 0.13);
+    tone(2860, 0.07, 0.14);
+    tone(4110, 0.022, 0.12);
   } else if (effect === "bell") {
     [784, 988, 1175].forEach((frequency, i) => {
       tone(frequency, 0.28, 0.14, i * 0.12);
@@ -89,6 +98,7 @@ export function stopSound() {
 export function toggleSound() {
   muted = !muted;
   if (muted) {
+    stopCharm();
     stopSound();
     stopStreet();
     stopVienna();
@@ -138,6 +148,41 @@ let streetTracks: HTMLAudioElement[] = [];
 let intro: HTMLAudioElement | undefined;
 let beijing: HTMLAudioElement | undefined;
 const cityMusic: Record<string, HTMLAudioElement> = {};
+let magazineTrack: HTMLAudioElement | undefined;
+let fadeFrame = 0;
+
+function crossfadeMagazine(track: HTMLAudioElement, opening: boolean) {
+  const city = cityMusic.pyongyang;
+  cancelAnimationFrame(fadeFrame);
+  const start = performance.now();
+  const initial = track.volume;
+  function fade(now: number) {
+    const progress = Math.min(1, Math.max(0, (now - start) / 650));
+    track.volume = initial + (Number(opening) - initial) * progress;
+    if (city) city.volume = 1 - track.volume * 0.88;
+    if (progress < 1) fadeFrame = requestAnimationFrame(fade);
+    else if (!opening) track.pause();
+  }
+  fadeFrame = requestAnimationFrame(fade);
+}
+
+export function playMagazine() {
+  if (muted || magazineTrack) return;
+  const track = music("korea", 0.55);
+  magazineTrack = track;
+  track.volume = 0;
+  void track.play().then(() => {
+    if (magazineTrack === track) crossfadeMagazine(track, true);
+  }).catch(() => {
+    if (magazineTrack === track) stopMagazine();
+  });
+}
+
+export function stopMagazine() {
+  if (!magazineTrack) return;
+  crossfadeMagazine(magazineTrack, false);
+  magazineTrack = undefined;
+}
 
 export function startCityMusic(id: "vienna" | "pyongyang") {
   if (muted) return;
@@ -148,6 +193,7 @@ export function startCityMusic(id: "vienna" | "pyongyang") {
 }
 
 export function stopCityMusic() {
+  stopMagazine();
   for (const track of Object.values(cityMusic)) track.pause();
 }
 
@@ -227,6 +273,50 @@ export function stopJazz() {
 }
 
 const moscowTracks: HTMLAudioElement[] = [];
+let background: GainNode | undefined;
+let charm: AbortController | undefined;
+const excerpts = new Map<string, AudioBuffer>();
+
+function stopCharm() {
+  charm?.abort();
+  charm = undefined;
+  if (background && context) background.gain.setTargetAtTime(1, context.currentTime, 0.08);
+}
+
+export async function playCharm(file: string, seconds: number, button: HTMLButtonElement) {
+  if (muted || charm || !context || !background) return;
+  prepareSound();
+  const request = charm = new AbortController();
+  button.classList.add("playing");
+  request.signal.addEventListener("abort", () => button.classList.remove("playing"), { once: true });
+  try {
+    let buffer = excerpts.get(file);
+    if (!buffer) {
+      const response = await fetch(`./sound/${file}.mp3`, { signal: request.signal });
+      buffer = await context.decodeAudioData(await response.arrayBuffer());
+      excerpts.set(file, buffer);
+    }
+    if (request.signal.aborted) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.connect(gain).connect(master!);
+    const now = context.currentTime;
+    const duration = Math.min(seconds, buffer.duration);
+    gain.gain.setValueAtTime(0.68, now);
+    gain.gain.setTargetAtTime(0, now + duration - 0.2, 0.05);
+    background.gain.setTargetAtTime(0.22, now, 0.045);
+    const stop = () => source.stop();
+    request.signal.addEventListener("abort", stop, { once: true });
+    source.onended = () => {
+      request.signal.removeEventListener("abort", stop);
+      if (charm === request) stopCharm();
+    };
+    source.start(now, 0, duration);
+  } catch {
+    if (charm === request) stopCharm();
+  }
+}
 let snowfallGain: AudioParam | undefined;
 let activeTracks = 0;
 const snowfallFade = 6;
@@ -276,6 +366,8 @@ export function startMoscow(stage: number) {
   prepareSound();
   if (!context) return;
   if (moscowTracks.length) return resumeMoscow();
+  background = context.createGain();
+  background.connect(master!);
   const tracks = [
     { name: "snowfall", volume: 0.456, loop: false },
     { name: "midnight", volume: 0.336, loop: false },
@@ -297,13 +389,16 @@ export function startMoscow(stage: number) {
         gain.gain.linearRampToValueAtTime(volume, now + 2);
       }, { once: true });
     }
-    context.createMediaElementSource(track).connect(gain).connect(master!);
+    context.createMediaElementSource(track).connect(gain).connect(background);
     moscowTracks.push(track);
   }
   resumeMoscow();
 }
 
 export function stopMoscow() {
+  stopCharm();
+  background?.disconnect();
+  background = undefined;
   for (const track of moscowTracks) {
     track.pause();
     track.removeAttribute("src");
@@ -339,11 +434,15 @@ export function stopVasoSound() {
   if (partyTrack) partyTrack.muted = true;
 }
 
+export function ringVasoBell() {
+  for (const track of roomTracks) track.pause();
+  playSound("shipBell");
+}
+
 export function vasoParty(active: boolean) {
   partying = active;
   if (active) {
     for (const track of roomTracks) track.pause();
-    playSound("bell", 0.7, 1.34);
     // Optional local recording. The choreography also runs without it.
     partyTrack ??= music("macarena", 0.52);
     partyTrack.loop = false;

@@ -1,18 +1,16 @@
+import { dresses, ownsOutfit, unlockOutfit } from "./wardrobe";
+
 const lines = {
-  arrival: "Я вообще не ожидала, что Пекин настолько крутой",
+  impression: "Я вообще не ожидала, что Пекин настолько крутой",
   towers: "Вот это масштаб…",
   walk: "Кажется, нескольких дней здесь явно недостаточно",
   car: "Так, кажется, мне нравится этот город всё больше",
-  boutique: "Я в этом году столько денег потратила на путешествия…",
+  boutique: "Ну, можно немножко пошопиться…",
+  one: "Ну что ж, вот и мой маленький сувенир из Пекина!",
+  all: "Кажется, я немного пошла на широкую ногу. Красиво жить не запретишь. Жизнь одна, как говорится!",
+  repeat: "Ну, кажется, я скупила почти весь магазин",
   farewell: "Всего несколько дней, а сколько впечатлений",
 };
-
-const choices = [
-  ["Побаловать себя", "Ну не зря же я приехала в Пекин"],
-  ["Оставить деньги на следующее путешествие", "Впечатления всё-таки важнее"],
-];
-
-export const beijingSpeed = 13.5;
 
 export class BeijingWalk {
   private shown = new Set<keyof typeof lines>();
@@ -23,28 +21,66 @@ export class BeijingWalk {
   private readonly button = document.querySelector<HTMLButtonElement>("#boutique")!;
   private readonly dialog = document.querySelector<HTMLDialogElement>("#window-display")!;
   phrase = "";
+  purchased = false;
 
   constructor(release: () => void) {
     this.dialog.querySelector("p")!.textContent = lines.boutique;
-    this.dialog.querySelectorAll("button").forEach((button, i) => {
-      const [label, answer] = choices[i];
-      button.textContent = label;
-      button.onclick = () => {
-        this.response = answer;
-        this.dialog.close();
+    const buyOne = this.dialog.querySelector<HTMLButtonElement>("#buy-one")!;
+    const buyAll = this.dialog.querySelector<HTMLButtonElement>("#buy-all")!;
+    const list = this.dialog.querySelector(".dresses")!;
+    let selected: typeof dresses[number] | undefined;
+    const cards = dresses.map(dress => {
+      const card = document.createElement("button");
+      card.type = "button";
+      const preview = document.createElement("span");
+      const image = new Image();
+      image.src = "./art/" + dress.image;
+      image.alt = "";
+      preview.append(image);
+      card.append(preview, dress.name);
+      card.onclick = () => {
+        selected = dress;
+        cards.forEach(item => item.setAttribute("aria-pressed", String(item === card)));
+        buyOne.disabled = false;
       };
+      list.append(card);
+      return card;
     });
+    const purchase = (items: typeof dresses) => {
+      for (const item of items) unlockOutfit(item.id);
+      this.purchased = true;
+      this.response = items.length === 1 ? lines.one : lines.all;
+      this.dialog.close();
+    };
+    buyOne.onclick = () => {
+      if (selected) purchase([selected]);
+    };
+    buyAll.onclick = () => purchase(dresses);
+    this.dialog.querySelector<HTMLButtonElement>("#leave-shop")!.onclick = () => this.dialog.close();
     this.button.onclick = () => {
       if (this.button.hidden || this.dialog.open) return;
       release();
+      if (this.shopped) {
+        this.response = "";
+        if (this.phrase === lines.repeat) this.skip();
+        else this.say(lines.repeat);
+        return;
+      }
       this.button.hidden = true;
       this.shown.add("boutique");
       if (this.phrase === lines.boutique) {
         this.phrase = "";
         this.remaining = 0;
       }
+      selected = undefined;
+      buyOne.disabled = true;
+      cards.forEach(card => card.setAttribute("aria-pressed", "false"));
       this.dialog.showModal();
     };
+  }
+
+  private get shopped() {
+    return dresses.some(dress => ownsOutfit(dress.id));
   }
 
   get open() {
@@ -52,24 +88,27 @@ export class BeijingWalk {
   }
 
   get ready() {
-    return this.shown.has("farewell") && !this.phrase && !this.response && !this.open;
+    return (this.purchased || this.shown.has("impression")) && !this.phrase && !this.response && !this.open;
   }
 
   reset() {
     this.dialog.close();
     this.button.hidden = true;
     this.shown.clear();
+    this.purchased = false;
     this.remaining = this.gap = 0;
     this.phrase = this.response = "";
   }
 
   skip() {
     this.remaining = 0;
+    this.phrase = "";
   }
 
   update(dt: number, x: number, end: number, distance: number, passingCar: number | undefined) {
     const near = x > 850 && Math.abs(distance) < 125;
     this.button.hidden = !near || this.open;
+    this.button.textContent = this.shopped ? "Посмотреть витрину" : "Зайти в бутик";
     if (this.open) return;
     if (this.response) {
       this.say(this.response);
@@ -80,16 +119,17 @@ export class BeijingWalk {
     this.remaining = Math.max(0, this.remaining - dt);
     if (this.remaining > 0) return;
     this.phrase = "";
+    if (this.purchased) return;
     this.gap = Math.max(0, this.gap - dt);
     if (this.gap > 0) return;
 
     const triggers: [keyof typeof lines, boolean][] = [
-      ["arrival", true],
       ["towers", x >= 485],
       ["walk", x >= 625],
       ["car", x >= 730 && x < 930 && passingCar !== undefined && Math.abs(passingCar - x) < 40],
-      ["boutique", near],
+      ["boutique", near && !this.shopped],
       ["farewell", x >= end - 38],
+      ["impression", x >= end],
     ];
     const trigger = triggers.find(([key, reached]) => reached && !this.shown.has(key));
     if (trigger) {
@@ -101,7 +141,7 @@ export class BeijingWalk {
 
   private say(text: string) {
     this.phrase = text;
-    this.remaining = 4;
+    this.remaining = text === lines.all ? 6 : 4;
     this.gap = 2;
   }
 }

@@ -1,6 +1,8 @@
+import { createMagazine, magazine } from "./korea";
+import { createVideoCall, positionCharms } from "./finale";
 import { welcome, farewell, stops } from "./pyongyang";
 import "./style.css";
-import { BeijingWalk, beijingSpeed } from "./beijing";
+import { BeijingWalk } from "./beijing";
 import { createVaso } from "./vaso";
 import { stopVasoSound, startVasoSound } from "./wheel-sound";
 
@@ -15,6 +17,7 @@ import { createArrival } from "./arrival";
 import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic } from "./wheel-sound";
 import { resetVienna, viennaThoughts } from "./vienna";
 import { createGallery } from "./gallery";
+import { resetWardrobe, unlockOutfit } from "./wardrobe";
 import { Agent, poster, posterReach } from "./agent";
 import { snowfallWalk } from "./wheel-sound";
 import { prepareSound, playSound, stopSound, toggleSound, startJazz, stopJazz, startMoscow, stopMoscow, midnightCount, startStreet, stopStreet } from "./wheel-sound";
@@ -124,11 +127,13 @@ countries.forEach((country, i) => {
   }
 });
 let winner = "";
-future.onclick = () => {
+function openWheel() {
   prepareSound();
   release();
   journey.showModal();
-};
+}
+future.onclick = openWheel;
+const videoCall = createVideoCall(journey, spin, openWheel);
 get("#wheel-close").onclick = () => journey.close();
 journey.addEventListener("close", stopSound);
 spin.onclick = async () => {
@@ -175,35 +180,96 @@ spin.onclick = async () => {
   if (journey.open) playSound("bell");
   spin.textContent = "Крутить ещё раз";
   spin.disabled = false;
+  videoCall.selected();
 };
 const door = get<HTMLButtonElement>("#vaso-entry");
 const bar = get<HTMLDialogElement>("#firefly");
 const toast = get<HTMLButtonElement>("#toast");
-const greeting = get("#greeting");
+const pan = get(".bar-pan");
+const caption = get(".bar-caption");
+type BarLine = readonly [speaker: string, text: string];
+const withAustrians: BarLine[] = [];
+const anotherConversation: BarLine[] = [];
+const fireflyLines = [
+  ["Австрийцы", "А здесь мы тоже можем заказать танец всего персонала?"],
+  ["Даша", "Давайте сначала послушаем, как они играют!"],
+  ["Австрийцы", "Тогда за встречу! Кто бы мог подумать, что мы найдём друг друга в Бангкоке?"],
+] as const;
+const conversations = [
+  withAustrians,
+  [
+    ["Сергей", "А ты вообще представляешь себя живущей где-нибудь, кроме Москвы?"],
+    ["Даша", "Честно, не знаю. Мне кажется, это всегда будет компромисс."],
+    ["Сергей", "Даже если найти город, в котором тебе будет комфортно?"],
+    ["Даша", "Трагедия москвича в том, что нам везде деревня и downgrade по сравнению с привычным."],
+    ["Сергей", "Возможно, нам стоит отправиться в приключение и поискать место, где будет хорошо не потому, что там как в Москве, а потому, что там по-другому."],
+  ] satisfies BarLine[],
+  anotherConversation,
+].filter(lines => lines.length > 0);
+let conversation = 0;
+let fireflyLine = 0;
+function showFireflyLine() {
+  const lines = conversation < 0 ? fireflyLines : conversations[conversation];
+  const [speaker, text] = lines[fireflyLine];
+  const name = document.createElement("strong");
+  name.textContent = speaker;
+  caption.replaceChildren(name, text);
+}
+function advanceFirefly() {
+  fireflyLine++;
+  if (conversation < 0 && fireflyLine === fireflyLines.length) {
+    caption.textContent = "";
+    toast.hidden = false;
+    toast.focus();
+    return;
+  }
+  if (conversation >= 0 && fireflyLine === conversations[conversation].length) {
+    conversation++;
+    fireflyLine = 0;
+    if (conversation === conversations.length) return bar.close();
+  }
+  showFireflyLine();
+}
+caption.onkeydown = event => {
+  if (toast.hidden && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    advanceFirefly();
+  }
+};
+bar.addEventListener("click", event => {
+  if (event.target instanceof Element && event.target.closest("button")) return;
+  if (toast.hidden) advanceFirefly();
+});
 door.style.top = (hotel.bottom - hotel.height) / 450 * 100 + "%";
 
 function openFirefly() {
   if (!evening) return;
   release();
   get(".bar-room").classList.remove("toasting");
-  greeting.textContent = "Servus!";
-  get(".bar-caption").textContent = "Он замечает нас и поднимает бокал.";
+  fireflyLine = 0;
+  conversation = -1;
+  toast.hidden = true;
+  caption.textContent = "";
   toast.disabled = false;
   bar.showModal();
   stopStreet();
   startJazz();
-  const pan = get(".bar-pan");
   pan.scrollLeft = pan.scrollWidth - pan.clientWidth;
+  showFireflyLine();
+  caption.focus();
 };
 toast.onclick = () => {
   saveEvening(2);
   playSound("glass");
   get(".bar-room").classList.add("toasting");
-  greeting.textContent = "Prost!";
-  get(".bar-caption").textContent = "Мы чокаемся. На миг звон бокалов слышнее контрабаса.";
+  const name = document.createElement("strong");
+  name.textContent = "Сергей";
+  caption.replaceChildren(name, "Ну вот, немножко богемной бангкокской жизни, чтобы Бангкок не казался таким враждебным и скучным.");
   toast.disabled = true;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-    greeting.animate([{ transform: "translateY(5px)", opacity: 0.3 }, { transform: "translateY(0)", opacity: 1 }], 400);
+  toast.hidden = true;
+  caption.focus();
+  conversation = 0;
+  fireflyLine = -1;
 };
 get("#bar-exit").onclick = () => bar.close();
 bar.addEventListener("close", () => {
@@ -303,8 +369,8 @@ window.addEventListener("blur", release);
 let tourLines: string[] = [];
 const beijingWalk = new BeijingWalk(release);
 window.addEventListener("keydown", (e) => {
-  if (agent.active || gallery.open || beijingWalk.open || cafeMenu.open || document.querySelector("#prologue")) return;
-  if (get<HTMLDialogElement>("#vaso").open || cover.open || journey.open || letter.open || bar.open || dialog.open || booking.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (get<HTMLDialogElement>("#korea").open || agent.active || gallery.open || beijingWalk.open || cafeMenu.open || document.querySelector("#prologue")) return;
+  if (get<HTMLDialogElement>("#vaso").open || cover.open || journey.open || videoCall.open || letter.open || bar.open || dialog.open || booking.open || e.repeat || e.ctrlKey || e.metaKey) return;
   if (route[index].id === "vienna" && e.code === "KeyE") {
     if (tourLines.length) get("#midnight").click();
     else if (!coffee.hidden) coffee.click();
@@ -318,7 +384,12 @@ window.addEventListener("keydown", (e) => {
   if (route[index] === pyongyang && e.code === "KeyE") {
     if (tourLines.length) get("#midnight").click();
     else if (!action.hidden) action.click();
+    else if (document.querySelector("[data-magazine].near:not([hidden])")) get("[data-magazine]").click();
     else document.querySelector<HTMLButtonElement>("[data-point]:not([hidden])")?.click();
+    return;
+  }
+  if (e.code === "KeyE" && route[index].id === "beijing" && beijingWalk.phrase) {
+    get("#midnight").click();
     return;
   }
   if (e.code === "KeyE" && !get("#boutique").hidden && action.hidden) {
@@ -371,6 +442,16 @@ async function run() {
   const cafe = createCafe(speak, cafeMenu);
   let approachingPoster = false;
   let agentOrigin: number | undefined;
+  let companionX: number | undefined;
+  bar.addEventListener("close", () => {
+    if (route[index].id !== "bangkok") return;
+    companionX = x + 52;
+    face = 1;
+    speech.classList.add("intro");
+    speak(["Ну что, Даша, как вам бангкокская богема?"], () => {
+      speech.classList.remove("intro");
+    });
+  });
   const room = get<HTMLDialogElement>("#vaso");
   get(".vaso-sound").onclick = () => sound.click();
   const vaso = createVaso(room, () => saveEvening(1), async (firefly) => {
@@ -402,7 +483,7 @@ async function run() {
     room.style.opacity = "0";
     room.inert = true;
     room.showModal();
-    vaso.enter(evening > 0);
+    vaso.enter();
     startVasoSound();
     await fadeTo(false);
     traveling = false;
@@ -463,6 +544,7 @@ async function run() {
     playSound("glass", 0.12);
   };
   let onTourEnd: (() => void) | undefined;
+  const issue = createMagazine(speak);
   function speak(lines: string[], done?: () => void) {
     release();
     tourLines = [...lines];
@@ -480,13 +562,21 @@ async function run() {
       }
       return;
     }
-    if (route[index].id === "beijing") beijingWalk.skip();
+    if (route[index].id === "beijing") {
+      beijingWalk.skip();
+      speech.hidden = true;
+    }
     else if (arrival.active) arrival.skipLine();
     else if (aside) asideUntil = 0;
     else if (introStep < introLines.length) nextIntro(performance.now());
   };
   document.addEventListener("click", (event) => {
     if (traveling || phoneApproach) return;
+    if (route[index].id === "beijing" && beijingWalk.phrase && event.target instanceof Element &&
+      !event.target.closest("dialog, header, #boutique, [data-point], #midnight")) {
+      speech.click();
+      return;
+    }
     if (event.target instanceof Element && event.target.closest("button, dialog, [role=button]")) return;
     if (arrival.active) return arrival.skipLine();
     if (speech.hidden || speech.disabled) return;
@@ -558,6 +648,7 @@ async function run() {
   function showLetter() {
     release();
     letter.showModal();
+    get("#letter-text").scrollTop = 0;
   }
   treeLetter.onclick = showLetter;
   for (const city of route) {
@@ -611,7 +702,9 @@ async function run() {
     await openPatriki(false);
   };
   function resetJourney() {
+    resetWardrobe();
     evening = 0;
+    vaso.reset();
     collected.clear();
     finished = false;
     index = 0;
@@ -632,8 +725,10 @@ async function run() {
     approachingPoster = false;
     agentOrigin = undefined;
     const city = route[index];
+    issue.reset();
     beijingWalk.reset();
     tourLines = [];
+    companionX = undefined;
     onTourEnd = undefined;
     cafe.reset();
     coffee.hidden = table.hidden = true;
@@ -658,6 +753,7 @@ async function run() {
     speech.classList.remove("memory");
     stopSound();
     stopMoscow();
+    videoCall.reset();
     stage = home ? 1 : 0;
     speech.disabled = home;
     speech.title = home ? "" : "Пропустить реплику";
@@ -733,6 +829,7 @@ async function run() {
     steps = 0;
     face = 1;
     action.hidden = true;
+    action.removeAttribute("disabled");
     get<HTMLImageElement>("#action img").src = "./art/" + (home ? city : destination).art.card;
     document.body.dataset.city = city.id;
     get("h1").textContent = city.name;
@@ -810,8 +907,10 @@ async function run() {
       return;
     }
     const inBeijing = route[index].id === "beijing";
+    const wasAgent = agent.active;
     agent.update(now);
-    const paused = agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
+    if (wasAgent && !agent.active) unlockOutfit("tuxedo");
+    const paused = videoCall.open || issue.open || agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
     if (paused) approachingPoster = false;
     const patriki = index === 0 && !finished;
     if (aside && now >= asideUntil) {
@@ -828,7 +927,7 @@ async function run() {
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
-    const speed = inBeijing ? beijingSpeed : stage ? 76 : 108;
+    const speed = stage ? 76 : 108;
     x = Math.max(28, Math.min(phoneApproach ? halfway : end, x + dir * speed * dt));
     const midpoint = finale.midnight;
     let memory = "";
@@ -903,6 +1002,7 @@ async function run() {
       walkingHome = false;
       resting = true;
       stage = 5;
+      videoCall.ring();
     }
     if (x === end) walkingHome = false;
     if (x !== prev) {
@@ -924,7 +1024,13 @@ async function run() {
       !table.hidden && table.matches(":hover, :focus-visible"),
       resting,
       agent,
+      companionX,
     );
+    const inBangkok = route[index].id === "bangkok";
+    if (inBangkok && tourLines.length) {
+      line.textContent = tourLines[0];
+      speech.hidden = paused;
+    }
     const touring = route[index] === pyongyang;
     const inVienna = route[index].id === "vienna";
     if (inVienna && !paused && agentOrigin !== undefined && Math.abs(x - agentOrigin) >= 85) {
@@ -965,10 +1071,11 @@ async function run() {
         button.dataset.point = point.name;
         button.setAttribute("aria-label", point.name);
         if (point.name === poster) button.dataset.poster = "";
+        if (point.name === magazine.name) button.dataset.magazine = "";
         button.onclick = () => {
           if (inBeijing) get("#boutique").click();
           else if (point.name === poster) {
-            if (agent.active || agentOrigin !== undefined) return;
+            if (agent.active || approachingPoster) return;
             release();
             approachingPoster = true;
           }
@@ -982,21 +1089,31 @@ async function run() {
         markers.push(button);
       }
       const marker = markers[i];
-      if (inBeijing) marker.disabled = get("#boutique").hidden;
+      if (inBeijing) {
+        marker.disabled = get("#boutique").hidden;
+        marker.classList.toggle("near", !marker.disabled);
+      }
       marker.hidden = point.x < 12 || point.x > innerWidth - 12 || paused;
       if (inVienna) marker.hidden ||= cafe.seated || Boolean(tourLines.length);
       if (point.name === poster) {
         const near = Math.abs(point.x - pos.heroX) < innerHeight * posterReach / 450 &&
           point.x < innerWidth - innerHeight * 0.04;
         marker.classList.toggle("near", near);
-        marker.disabled = agentOrigin !== undefined || approachingPoster;
+        marker.disabled = approachingPoster;
         if (approachingPoster && (near || x === end)) {
           approachingPoster = false;
+          aside = "";
           agentOrigin = x;
           agent.start();
         }
       }
-      if (touring) {
+      if (point.name === magazine.name) {
+        marker.onclick = () => issue.pickup(marker, pos.heroX);
+        const near = Math.abs(magazine.x - x) <= magazine.reach;
+        marker.hidden ||= issue.picked || Boolean(tourLines.length);
+        marker.disabled = !near;
+        marker.classList.toggle("near", near);
+      } else if (touring) {
         const inset = Math.max(0, point.x - innerWidth + 48);
         marker.style.setProperty("--point-inset", inset + "px");
         marker.hidden ||= Boolean(tourLines.length) || Math.abs(stops[i].near - x) > 80;
@@ -1008,12 +1125,19 @@ async function run() {
     });
     if (!speech.hidden) {
       const margin = speech.offsetWidth / 2 + 8;
-      const speakerX = inVienna && cafe.seated ? pos.tableX :
+      const speakerX = inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX :
         touring && tourLines[0]?.startsWith("Гид:") ? pos.guideX : pos.heroX;
-      speech.style.left = Math.max(margin, Math.min(innerWidth - margin, speakerX)) + "px";
+      let center = Math.max(margin, Math.min(innerWidth - margin, speakerX));
+      if (inBeijing && !get("#boutique").hidden) {
+        const display = pos.points[0];
+        const rightEdge = display.x - display.width / 2 - 8;
+        center = Math.max(margin, Math.min(center, rightEdge - speech.offsetWidth / 2));
+      }
+      speech.style.left = center + "px";
+      const offset = inBeijing || (inBangkok && companionX !== undefined) ? speakerX - center : 0;
+      speech.style.setProperty("--speaker-offset", Math.max(16 - margin, Math.min(margin - 16, offset)) + "px");
     }
-    const inBangkok = route[index].id === "bangkok";
-    door.hidden = !inBangkok || paused || arrival.active || pos.hotelX + pos.hotelWidth / 2 < 0 || pos.hotelX - pos.hotelWidth / 2 > innerWidth;
+    door.hidden = !inBangkok || paused || tourLines.length > 0 || arrival.active || pos.hotelX + pos.hotelWidth / 2 < 0 || pos.hotelX - pos.hotelWidth / 2 > innerWidth;
     door.style.left = pos.hotelX + "px";
     door.style.width = Math.max(pos.hotelWidth, innerHeight * 350 / 450) + "px";
     door.style.height = (hotel.height + 315 - hotel.bottom) / 450 * 100 + "%";
@@ -1022,8 +1146,11 @@ async function run() {
     walkOn.style.left = Math.max(90, Math.min(innerWidth - 90, pos.heroX)) + "px";
     treeLetter.hidden = stage < 5 || pos.letterX < 24 || pos.letterX > innerWidth - 24;
     treeLetter.style.left = pos.letterX + "px";
-    action.hidden = (touring && (paused || Boolean(tourLines.length))) || (inBeijing && (paused || !beijingWalk.ready)) || (inBangkok && (evening < 2 || arrival.active || paused)) || (stage > 0 && x < end) || pos.cardX > innerWidth - cardMargin;
-    action.style.left = pos.cardX + "px";
+    positionCharms(stage === 5, pos.treeX, pos.scale);
+    const afterShopping = inBeijing && beijingWalk.purchased;
+    action.hidden = (touring && (paused || Boolean(tourLines.length))) || (inBeijing && (paused || (!afterShopping && !beijingWalk.ready))) || (inBangkok && (evening < 2 || arrival.active || paused || tourLines.length > 0)) || (stage > 0 && x < end) || (!afterShopping && pos.cardX > innerWidth - cardMargin);
+    action.toggleAttribute("disabled", afterShopping && !beijingWalk.ready);
+    action.style.left = (afterShopping ? Math.min(pos.cardX, innerWidth - cardMargin) : pos.cardX) + "px";
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

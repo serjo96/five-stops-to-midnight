@@ -64,6 +64,28 @@ button:focus-visible {
   border-color: #ffda90;
   background: #322848;
 }
+#wardrobe {
+  margin-left: auto;
+  margin-right: 6px;
+  max-width: 29vw;
+  min-height: 42px;
+  background: #101633;
+  color: inherit;
+  border: 2px solid #ffda90;
+  border-radius: 5px;
+  font: 14px "IBM Plex Mono", monospace;
+}
+#wardrobe:not([hidden]) + #sound { margin-left: 0; }
+@media (max-width: 540px) {
+  #wardrobe:not([hidden]) {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    max-width: 48vw;
+    margin: 0;
+  }
+  #wardrobe:not([hidden]) + #sound { margin-left: auto; }
+}
 #sound {
   margin-left: auto;
   margin-right: 8px;
@@ -368,13 +390,7 @@ dialog {
 .bar-room { position:relative; width:max(100%, min(620px, 155vw)); }
 .bar-room,.bar-room * { touch-action:pan-x; }
 .bar-room img { width:100%; height:min(68dvh, 680px); object-fit:cover; image-rendering:pixelated; }
-#greeting {
-  position:absolute; right:9%; bottom:44%;
-  padding:7px 10px; color:#37271f; background:#ffeac2;
-  border:2px solid #594333; box-shadow:2px 2px #201a17;
-  font:bold clamp(13px,1.6vw,20px) "IBM Plex Mono",monospace;
-}
-#greeting::after { content:""; position:absolute; top:100%; right:20%; border:6px solid transparent; border-top-color:#ffeac2; }
+
 .bar-foot { border-top:1px solid #725e40; font-size:14px; }
 @media(max-width:600px) {
   .bar-foot { align-items:flex-start; flex-direction:column; }
@@ -385,7 +401,17 @@ dialog {
 /* Anchor the speech and the glint to the people across viewport sizes. */
 .bar-room { width: min(100%, 102dvh); margin:auto; }
 .bar-room img { height:auto; aspect-ratio:1.5; object-fit:contain; }
-#greeting { right:21%; bottom:54%; }
+
+#toast[hidden] { display:none; }
+.bar-foot { min-height:86px; line-height:1.45; }
+.bar-caption strong { display:block; color:#ffce80; margin-bottom:4px; }
+.bar-caption { font-size:clamp(15px,1.3vw,18px); }
+.bar-caption:empty { display:none; }
+@media(max-height:520px) {
+  .bar-foot { padding:8px 12px; }
+  .bar-caption { font-size:14px; }
+}
+#firefly:has(#toast[hidden]) { cursor:pointer; }
 .bar-room.toasting::after {
   content:""; position:absolute; left:61%; top:64%; width:14px; height:14px;
   background:#fff0a8; clip-path:polygon(48% 0,60% 38%,100% 44%,65% 59%,55% 100%,42% 64%,0 53%,37% 40%);
@@ -397,13 +423,53 @@ dialog {
 @media(prefers-reduced-motion:reduce) { .bar-room.toasting::after { display:none; } }
 
 #home-letter {
+  width:min(94vw, 680px);
+  max-height:90dvh;
+  overscroll-behavior:contain;
   background:#f7e6c8; color:#422e36; border:5px double #ac8363;
   padding:clamp(18px, 3vw, 38px); box-shadow:0 12px 40px #18122599;
 }
+#home-letter[open] {
+  display:flex;
+  flex-direction:column;
+  height:min(90dvh, 850px);
+  overflow:hidden;
+  padding:clamp(12px, 2.5dvh, 28px) clamp(12px, 3vw, 32px);
+}
+#letter-text {
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  padding-right:10px;
+  scrollbar-width:thin;
+  scrollbar-color:#b58c70 transparent;
+}
+#letter-text p:first-child { margin-top:0; }
+#letter-text p:last-child { margin-bottom:0; }
+.letter-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; }
+#home-letter #keepsakes { margin:12px 0; }
+#home-letter #keepsakes img { max-height:64px; }
+#home-letter #restart { margin:0; }
+@media(max-height:520px) {
+  #home-letter[open] { padding:8px 14px; }
+  #home-letter #letter-heading { margin:6px 0; font-size:14px; }
+  #home-letter #keepsakes { margin:6px 0; }
+  #home-letter #keepsakes img { max-height:32px; }
+  #home-letter .letter-actions button { padding:6px; font-size:12px; }
+}
 #home-letter::backdrop { background:#11162e66; }
 #home-letter small { color:#765543; }
-#letter-heading { margin:1.4em 0; color:#663347; }
-#home-letter p { text-align:left; }
+#letter-heading { margin:.85em 0; color:#663347; outline:none; }
+#home-letter p {
+  text-align:left;
+  font-size:clamp(16px, 1.5vw, 18px);
+  line-height:1.6;
+  margin:1em 0;
+  touch-action:pan-y;
+}
+#home-letter strong { color:#663347; }
 #keepsakes { display:flex; gap:5px; margin:20px 0; }
 #keepsakes button { flex:1; min-width:0; padding:2px; background:#ffefd1; border:1px solid #b69a72; }
 #keepsakes img { aspect-ratio:1.25; object-fit:cover; }
@@ -621,7 +687,7 @@ dialog {
   content: "";
   position: absolute;
   top: 100%;
-  left: calc(50% - 7px);
+  left: calc(50% - 7px + var(--speaker-offset, 0px));
   border: 7px solid transparent;
   border-top-color: #fff0d1;
 }
@@ -1203,6 +1269,69 @@ body.agent { background: #070811; }
   top: 62%;
   font-size: 14px;
 }
+#charms {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+#charms button {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  transform: translateX(-50%);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+#charms button:is(.playing, :focus-visible, :active) {
+  background: radial-gradient(#ffe9a444, transparent 72%);
+  box-shadow: 0 0 12px #ffdf80aa;
+}
+#incoming {
+  position: fixed;
+  top: max(14dvh, 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  font-size: clamp(12px, 2.6vw, 16px);
+  border-color: #ffd58c;
+}
+#video-call {
+  padding: 0;
+  width: fit-content;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+#video-call .portrait {
+  position: relative;
+  flex: 1;
+  min-height: 70px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom, #b99562, #454364 70%);
+  margin-top: 10px;
+}
+#video-call img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 5%;
+  filter: brightness(0.08);
+  transition: filter 1.6s ease;
+}
+#video-call.revealed img { filter: none; }
+#video-call p { line-height: 1.4; }
+#video-call button { border-color: #ffd58c; }
+@media (prefers-reduced-motion: reduce) {
+  #video-call img { transition: none; }
+}
 #action span {
   position: absolute;
   bottom: 110%;
@@ -1368,22 +1497,76 @@ body.agent { background: #070811; }
   left: 50%;
   transform: translate(-50%, -50%);
   border-color: #ffda90;
+  box-shadow: 0 0 14px #ffbf47a8;
   font-size: 14px;
   white-space: nowrap;
 }
 
+[data-city="beijing"] #midnight { z-index: 1; }
+[data-city="beijing"] [data-point].near::after { display: none; }
+[data-city="beijing"] [data-point].near {
+  cursor: pointer;
+  border: 3px solid #fff4bb;
+  background: #ffda7938;
+  box-shadow: 0 0 0 2px #8f3919, 0 0 22px 7px #ffb527, inset 0 0 18px #ffe299;
+  border-radius: 5px;
+}
+[data-city="beijing"] [data-point].near:is(:hover,:focus-visible) {
+  background: #ffdd754a;
+  box-shadow: 0 0 0 2px #a74b19, 0 0 30px 10px #ffdd77, inset 0 0 20px #ffe9b4;
+}
 #window-display {
-  width: min(92vw, 420px);
-  padding: 16px;
+  width: min(96vw, 610px);
+  padding: clamp(10px, 2vw, 20px);
 }
-
-#window-display button {
+#window-display p { margin: 0 0 14px; }
+#window-display .dresses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#window-display .dresses button {
+  padding: 8px 2px;
+  font-size: clamp(11px, 3vw, 15px);
+  background: #242645;
+  overflow-wrap: anywhere;
+}
+#window-display .dresses span {
   display: block;
-  width: 100%;
-  margin-top: 10px;
-  white-space: normal;
+  width: min(100%, 134px, 32dvh);
+  aspect-ratio: 134 / 206;
+  margin: 0 auto 6px;
+  overflow: hidden;
 }
-
+#window-display .dresses img {
+  display: block;
+  width: 800%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#window-display .dresses button[aria-pressed="true"] {
+  border-color: #ffda90;
+  background: #514034;
+  box-shadow: 0 0 12px #ffda9055;
+}
+#window-display button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+#window-display .shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+#window-display .shop-actions button {
+  font-size: 14px;
+  padding: 10px;
+}
+#window-display .shop-actions button:enabled:not(#leave-shop) {
+  border-color: #ffda90;
+}
 #window-display::backdrop {
   background: #090b2855;
 }

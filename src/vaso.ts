@@ -1,16 +1,30 @@
-import { playSound, vasoParty } from "./wheel-sound";
+import { playSound, ringVasoBell, vasoParty } from "./wheel-sound";
 
 const dasha = 229, host = 306, guest = 488;
-const dialogue = [
+const greeting = [
   { speaker: host, text: "— Hola, hola, señorita! Добро пожаловать в чудесный Бангкок!" },
   { speaker: dasha, text: "— А я думала, мы начнём с тайской кухни. И вот я уже в Испании!" },
   { speaker: host, text: "— Это аперитив перед местной богемной жизнью. Мне кажется, вам чуточку не хватает богемы." },
   { speaker: dasha, text: "— Тогда начнём с аперитива. Что посоветуете?" },
 ];
+const atCounter = [
+  { speaker: host, text: "Ну что, добро пожаловать на бангкокские Патрики" },
+  { speaker: dasha, text: "Посмотрим, насколько они соответствуют московским" },
+];
+const specialOffer = [
+  { speaker: dasha, text: "Смотри, за сто долларов можно заказать шоты на весь бар, и весь персонал будет танцевать!" },
+  { speaker: host, text: "Так, кажется, я начинаю понимать стандарты московских свиданий" },
+];
+const conversation = [
+  { speaker: host, text: "— Ну как тебе здесь?" },
+  { speaker: dasha, text: "— Пока что у Москвы серьёзный конкурент." },
+];
 const introductions = [
-  { speaker: host, text: "— Привет! Я тут с Дашей. Присоединяйтесь к нам!" },
-  { speaker: guest, text: "— Servus! Мы из Австрии. А вы откуда?" },
-  { speaker: host, text: "— Мы из Москвы. Я знаю тут один джаз-бар. Пойдёмте в Firefly?" },
+  { speaker: guest, text: "— Servus! Это ты заказала шоты на весь бар?" },
+  { speaker: dasha, text: "— Я! Хотела посмотреть, как они танцуют. А вы откуда?" },
+  { speaker: guest, text: "— Из Австрии. Мы как раз собирались заказать Chihuahua, а ты нас опередила!" },
+  { speaker: host, text: "— Я Сергей, а это Даша. Присоединяйтесь к нам!" },
+  { speaker: host, text: "Знаю ещё одно место. Думаю, тебе понравится" },
 ];
 
 export function createVaso(
@@ -41,13 +55,17 @@ export function createVaso(
   let zoom = 1,
     center = 270,
     served = false,
+    offerRead = false,
     celebrated = false,
     met = false;
   let previous = 0,
     sitting = false;
-  const partyLength = 19;
+  const partyLength = 10;
   let partyStart = 0;
   const approachDuration = 2.4;
+  const approachStart = partyLength - approachDuration - 1.4;
+  let showCompleted = false;
+  let introductionsCompleted = false;
 
   async function load() {
     await Promise.all(
@@ -92,7 +110,7 @@ export function createVaso(
     caption.click();
   }, { capture: true });
   let speaker = host;
-  function speak(lines: typeof dialogue, done: () => void, i = 0) {
+  function speak(lines: typeof greeting, done: () => void, i = 0) {
     change("talk");
     speaker = lines[i].speaker;
     show(lines[i].text);
@@ -111,30 +129,38 @@ export function createVaso(
     sitting = true;
     change("seated");
     const options: [string, () => void][] = [
-      [
-        "Поговорить",
-        () =>
-          speak(
-            [
-              { speaker: host, text: "— Ну как тебе здесь?" },
-              { speaker: dasha, text: "— Пока что у Москвы серьёзный конкурент." },
-            ],
-            menu,
-          ),
-      ],
+      ["Поговорить", () => speak(conversation, menu)],
     ];
+    if (showCompleted) options.push(["Встать", () => {
+      sitting = false;
+      walk();
+    }]);
     if (!served) options.push(["Заказать коктейль", () => change("mix")]);
-    options.push([
-      celebrated ? "Повторить Chihuahua" : "Заказать Chihuahua",
-      () => {
-        change("party");
-        exit.disabled = true;
-        partyStart = performance.now();
-        vasoParty(true);
-      },
-    ]);
+    if (!offerRead) {
+      options.push(["Посмотреть меню", () => speak(specialOffer, () => {
+        offerRead = true;
+        menu();
+      })]);
+    } else {
+      options.push([
+        celebrated ? "Повторить Chihuahua" : "Заказать Chihuahua",
+        () => {
+          change("bell");
+          exit.disabled = true;
+          ringVasoBell();
+        },
+      ]);
+    }
+    if (celebrated && !met) options.push(["Познакомиться", introduce]);
     if (met) options.push(["Продолжить вечер в Firefly", () => leave(true)]);
     show("", ...options);
+  }
+  function introduce() {
+    speak(introductions, () => {
+      met = introductionsCompleted = true;
+      unlock();
+      menu();
+    });
   }
   function walk() {
     change("walk");
@@ -156,14 +182,17 @@ export function createVaso(
       actions.append(button);
     }
   }
-  exit.onclick = () => leave(false);
+  exit.onclick = () => {
+    if (showCompleted && !exit.disabled) leave(false);
+  };
   room.oncancel = (e) => {
     e.preventDefault();
-    if (!exit.disabled) leave(false);
+    exit.click();
   };
   room.onkeydown = (e) => {
     if (e.key === "ArrowRight" || e.code === "KeyD") keys.add("right");
     if (e.key === "ArrowLeft" || e.code === "KeyA") keys.add("left");
+    if (e.code === "KeyE" && !e.repeat && mode === "walk") actions.querySelector<HTMLButtonElement>(".sit-down")?.click();
     if (mode !== "walk" && e.code === "KeyE" && !e.repeat)
       (mode === "talk" ? caption : actions.querySelector("button"))?.click();
   };
@@ -177,32 +206,24 @@ export function createVaso(
     g.fillStyle = color;
     g.fillRect(Math.round(x), Math.round(y), w, h);
   }
-  function stool(x: number, y: number) {
+  function stool(x: number, y: number, facingLeft: boolean) {
     g.save();
     g.translate(x, y);
-    g.scale(1.32, 1.36);
-    x = y = 0;
-    for (const k of [-1, 1]) {
-      rect(x + k * 13 - 2, y, 4, 34, "#422526");
-      rect(x + k * 13 - 1, y, 2, 33, "#b7763e");
+    if (facingLeft) g.scale(-1, 1);
+    // The chair back sits behind the hips. The footrest projects under the shoes.
+    for (const leg of [-20, 7]) {
+      rect(leg, 0, 4, 46, "#422526");
+      rect(leg + 1, 0, 2, 45, "#b7763e");
     }
-    rect(x - 14, y + 21, 28, 3, "#63352a");
-    rect(x - 17, y - 4, 34, 7, "#28191c");
-    rect(x - 16, y - 4, 32, 2, "#655046");
-    g.restore();
-  }
-  function back(x: number, y: number) {
-    g.save();
-    g.translate(x, y);
-    g.scale(1.32, 1.36);
-    x = y = 0;
-    rect(x - 16, y - 15, 32, 17, "#542d20");
-    rect(x - 14, y - 13, 28, 13, "#b47844");
-    for (let i = 0; i < 12; i += 2)
-      for (let j = 0; j < 26; j += 3)
-        rect(x - 13 + j, y - 12 + i, 2, 1, "#643b28");
-    rect(x - 16, y - 16, 32, 3, "#3b2220");
-    rect(x - 15, y - 16, 30, 1, "#e6aa66");
+    rect(-19, 26, 29, 3, "#63352a");
+    rect(-18, 40, 39, 3, "#482820");
+    rect(-18, 40, 39, 1, "#bc8054");
+    rect(-23, -5, 37, 8, "#28191c");
+    rect(-22, -5, 35, 2, "#655046");
+    rect(-24, -25, 6, 26, "#542d20");
+    rect(-23, -24, 3, 21, "#b47844");
+    rect(-25, -26, 8, 4, "#3b2220");
+    rect(-24, -26, 6, 1, "#e6aa66");
     g.restore();
   }
   function counter() {
@@ -224,18 +245,52 @@ export function createVaso(
       rect(x + 5, y - 14, 7, 8, "#fffae591");
       rect(x + 6, y - 10, 5, 3, "#b53237");
     }
-    rect(300, 207, 21, 3, "#482424");
-    rect(303, 200, 15, 8, "#d18829");
-    rect(305, 197, 11, 5, "#ffcb56");
-    rect(309, 193, 3, 5, "#f9a52d");
-    rect(305, 201, 2, 5, "#fff2a2");
-    rect(302, 206, 17, 1, "#fff496");
+    drawBell();
+  }
+  function drawBell() {
+    const ringing = mode === "bell";
+    const swing = ringing ? Math.sin(age * 17) * Math.exp(-age * 1.9) : 0;
+    const pull = ringing ? Math.sin(Math.min(1, age * 3) * Math.PI) : 0;
+    // Wooden frame and brass fittings.
+    rect(289, 202, 43, 5, "#48211c");
+    rect(290, 202, 41, 2, "#ce8248");
+    for (const x of [291, 326]) {
+      rect(x, 160, 5, 43, "#51291c");
+      rect(x + 1, 161, 2, 41, "#ac6435");
+      rect(x + 1, 162, 2, 2, "#ffcf6a");
+    }
+    rect(289, 158, 44, 5, "#552a1e");
+    rect(290, 158, 42, 2, "#d89658");
+    g.save();
+    g.translate(311, 163);
+    g.rotate(swing * 0.19);
+    rect(-2, 0, 4, 6, "#e3a449");
+    rect(-5, 5, 10, 3, "#ffde80");
+    rect(-8, 8, 16, 4, "#c37c2c");
+    rect(-10, 12, 20, 8, "#d69634");
+    rect(-12, 20, 24, 4, "#a65b23");
+    rect(-14, 24, 28, 3, "#ffdc76");
+    rect(-13, 27, 26, 2, "#6b391c");
+    rect(-7, 10, 3, 13, "#ffdf83");
+    rect(-4, 9, 2, 14, "#fff5b8");
+    rect(5, 10, 3, 12, "#8b4c22");
+    rect(-11, 22, 22, 1, "#ffe892");
+    rect(-2, 28, 4, 4, "#d99536");
+    const ropeX = Math.round(-pull * 8);
+    for (let j = 0; j < 9; j++)
+      rect(ropeX * j / 9, 31 + j, 2, 1, j % 2 ? "#e8c396" : "#875436");
+    if (ringing) {
+      rect(ropeX - 6, 36, 8, 6, "#dc965c");
+      rect(ropeX - 5, 36, 6, 2, "#ffca8c");
+    }
+    g.restore();
   }
   function draw(delta: number) {
     const width = canvas.width,
       height = canvas.height;
     const scale = Math.min(width / 620, height / 310);
     const party = mode === "party";
+    const intensity = party ? Math.min(1, Math.max(0, (partyLength - age) / 1.4)) : 0;
 
     const z = scale * zoom;
     g.resetTransform();
@@ -252,7 +307,7 @@ export function createVaso(
     g.drawImage(background, 0, 0, 620, 310);
     const beat = Math.floor((age * 103) / 60);
 
-    if (!party && Math.floor(time / 7) !== Math.floor((time - delta) / 7))
+    if (!party && mode !== "bell" && Math.floor(time / 7) !== Math.floor((time - delta) / 7))
       playSound("glass", 0.16);
     for (let i = 0; i < 3; i++) {
       const pose = party
@@ -263,7 +318,7 @@ export function createVaso(
       const w = staff.width / 4,
         h = staff.height / 3;
       const sway = party
-        ? Math.sin(age * Math.PI * 2) * 4
+        ? Math.sin(age * Math.PI * 2) * 4 * intensity
         : Math.sin(time * (i + 2)) * 3;
       const px =
         [265, 385, 165][i] +
@@ -272,7 +327,18 @@ export function createVaso(
       g.drawImage(staff, pose * w, i * h, w, h, px - 24, 160, 48, 49);
     }
     counter();
-    if (served || (mode === "mix" && age > 1.6)) {
+    const raisingGlasses = party && age > 1.2 && age < 4.5;
+    if (party && !raisingGlasses) {
+      const drinks = celebrated ? [208, 269, 386, 465] : [208, 269];
+      for (const [i, px] of drinks.entries()) {
+        const y = Math.round(206 - 12 * ((px - 312) / 227) ** 2);
+        rect(px - 5, y - 14, 10, 14, "#fff3d4");
+        rect(px - 4, y - 11, 8, 10, i % 2 ? "#ea5343" : "#f6a631");
+        rect(px - 2, y - 10, 1, 7, "#fff0b2");
+        rect(px + 2, y - 17, 1, 10, "#933043");
+        rect(px - 6, y - 16, 5, 5, "#ffbd38");
+      }
+    } else if (!party && (served || (mode === "mix" && age > 1.6))) {
       const px = 278 - Math.min(1, age - 1.6) * 9;
       const drink = served ? 269 : px;
       rect(drink - 4, 194, 9, 14, "#fef6d3");
@@ -281,23 +347,25 @@ export function createVaso(
       rect(drink - 5, 192, 5, 5, "#ffae32");
     }
     const seated =
+      mode === "bell" ||
       mode === "seated" ||
       mode === "mix" ||
-      mode === "approach" ||
       party ||
       (mode === "talk" && sitting);
     const seats = [123, 229, 306, 409, 488];
-    for (const px of seats) stool(px, 249);
+    for (const px of seats) stool(px, 249, px !== dasha && px !== 123);
     for (let i = 0; i < 4; i++) {
       if (!i && !seated && mode !== "sit") continue;
       const px = [229, 306, 409, 488][i];
-      if (i > 1 && !celebrated && mode !== "approach") continue;
-      if (i > 1 && mode === "approach" && age < approachDuration) {
-        const progress = age / approachDuration;
+      const arrivalTime = age - approachStart - (i === 3 ? 0.8 : 0);
+      const approaching = i > 1 && party && !celebrated;
+      if (i > 1 && !celebrated && (!approaching || arrivalTime < 0)) continue;
+      if (approaching && arrivalTime < approachDuration) {
+        const progress = arrivalTime / approachDuration;
         const offset = (1 - progress) * (i === 2 ? 251 : 229);
         const w = friends.width / 4,
           h = friends.height / 2;
-        const frame = [1, 2, 3, 1, 0, 1][Math.floor(age * 9) % 6];
+        const frame = [1, 2, 3, 1, 0, 1][Math.floor(arrivalTime * 9) % 6];
         g.save();
         g.translate(px + offset, 291);
         if (i === 2) g.scale(-1, 1);
@@ -305,13 +373,13 @@ export function createVaso(
         g.restore();
         continue;
       }
-      const raised = !party && i > 1 && (time + i * 3) % 8 < 1.4;
+      const raised = party ? raisingGlasses : i > 1 && (time + i * 3) % 8 < 1.4;
       const w = guests.width / 4,
         h = guests.height / 2;
       const drop = !i && mode === "sit" ? Math.max(0, 1 - age / 0.7) * 14
-        : i > 1 && mode === "approach" ? Math.max(0, 1 - (age - approachDuration) / 0.4) * 14 : 0;
+        : approaching ? Math.max(0, 1 - (arrivalTime - approachDuration) / 0.4) * 14 : 0;
       const nod = party
-        ? Math.sin((age * Math.PI * 103) / 60) * 0.09
+        ? Math.sin((age * Math.PI * 103) / 60) * 0.09 * intensity
         : Math.sin(time * 2 + i) * 0.025;
       g.save();
       g.translate(px, 249 - drop);
@@ -328,13 +396,6 @@ export function createVaso(
       g.drawImage(guests, i * w, sy + head * h / rows, w, h * (rows - head) / rows,
         -57, head - 67, 114, rows - head);
       g.restore();
-    }
-    for (const px of seats) back(px, 249);
-    if (seated) {
-      for (const px of [229, 306, ...(celebrated || mode === "approach" && age >= approachDuration ? [409, 488] : [])]) {
-        rect(px - 20, 290, 40, 3, "#482820");
-        rect(px - 20, 290, 40, 1, "#bc8054");
-      }
     }
     if (!seated && mode !== "sit") {
       const frame = mode === "walk" && keys.size
@@ -357,6 +418,8 @@ export function createVaso(
       g.restore();
     }
     if (party) {
+      g.save();
+      g.globalAlpha = intensity;
       g.globalCompositeOperation = "lighter";
       for (const origin of [118, 359, 510]) {
         for (let i = 0; i < 95; i++) {
@@ -373,7 +436,7 @@ export function createVaso(
           "rgba(252,158,24," + (0.3 + 0.16 * Math.sin(age * 15)) + ")",
         );
       }
-      g.globalCompositeOperation = "source-over";
+      g.restore();
     }
   }
   function tick(now: number) {
@@ -386,35 +449,53 @@ export function createVaso(
     if (mode === "walk") {
       const dir = Number(keys.has("right")) - Number(keys.has("left"));
       if (dir) face = dir;
-      x = Math.max(55, Math.min(229, x + dt * dir * 108));
+      x = Math.max(55, Math.min(showCompleted ? 575 : dasha, x + dt * dir * 108));
       steps += dt * Math.abs(dir) * 108;
-      if (x >= 229) {
-        speak(dialogue, () => change("sit"));
+      if (!showCompleted && x >= dasha) {
+        speak(greeting, () => change("sit"));
+      } else if (showCompleted) {
+        const near = Math.abs(x - dasha) < 35;
+        const sit = actions.querySelector(".sit-down");
+        if (near && !sit) {
+          const button = document.createElement("button");
+          button.className = "sit-down";
+          button.textContent = "Сесть рядом";
+          button.onclick = () => {
+            x = dasha;
+            change("sit");
+          };
+          actions.insertBefore(button, actions.lastElementChild);
+        } else if (!near) sit?.remove();
       }
     } else if (mode === "sit" && age >= 0.7) {
-      menu();
+      sitting = true;
+      if (showCompleted) menu();
+      else speak(atCounter, menu);
     } else if (mode === "mix" && age > 2.6) {
       served = true;
       playSound("glass", 0.45);
       menu();
+    } else if (mode === "bell" && age >= 1.25) {
+      change("party");
+      partyStart = now;
+      vasoParty(true);
     } else if (mode === "party" && age > partyLength) {
+      showCompleted = true;
       exit.disabled = false;
+      exit.hidden = false;
       vasoParty(false);
       if (celebrated) menu();
-      else change("approach");
-    } else if (mode === "approach" && age >= approachDuration + 0.4) {
-      celebrated = true;
-      speak(introductions, () => {
-        met = true;
-        unlock();
-        menu();
-      });
+      else {
+        celebrated = true;
+        introduce();
+      }
     }
     const wide = mode === "party";
-    const focus = mode === "talk" ? speaker : mode === "walk" ? x : (mode === "approach" || celebrated && !met) ? 448 : 268;
+    const groupView = mode === "seated" && celebrated;
+    const focus = mode === "bell" ? 311 : mode === "talk" ? speaker : mode === "walk" ? x : groupView ? 356 : (celebrated && !met) ? 448 : 268;
     const scale = Math.min(canvas.width / 620, canvas.height / 310);
     const portrait = canvas.width < canvas.height;
-    const desired = wide ? 1 : portrait ? 2.45 : 1.07;
+    const desired = wide ? 1 : mode === "bell" ? (portrait ? 2.45 : 1.4) : portrait ? (groupView ? 1.72 : 2.45) : 1.07;
     zoom += (desired - zoom) * Math.min(1, dt * 4);
     const half = canvas.width / (2 * scale * zoom);
     center +=
@@ -434,26 +515,26 @@ export function createVaso(
     }
     requestAnimationFrame(tick);
   }
-  function enter(rejoining: boolean) {
+  function enter() {
     x = 90;
     face = 1;
-    sitting = served = met = celebrated = false;
+    sitting = served = met = celebrated = offerRead = false;
     center = 150;
     zoom = 1;
-    exit.disabled = false;
+    exit.hidden = exit.disabled = !showCompleted;
     time = steps = 0;
     canvas.width = Math.min(1600, innerWidth);
     canvas.height = Math.round((canvas.width * innerHeight) / innerWidth);
     previous = performance.now();
-    if (rejoining) {
-      x = 252;
-      met = celebrated = true;
-      center = 268;
-      menu();
-    } else {
-      walk();
+    if (showCompleted) {
+      met = introductionsCompleted;
+      celebrated = offerRead = true;
     }
+    walk();
     requestAnimationFrame(tick);
   }
-  return { load, enter };
+  function reset() {
+    showCompleted = introductionsCompleted = false;
+  }
+  return { load, enter, reset };
 }

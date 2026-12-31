@@ -3,6 +3,7 @@ import { rollWheels } from "./wheels";
 import { bangkok } from "./city";
 
 const files = [
+  "companion",
   "train",
   "scooters",
   "cars",
@@ -152,8 +153,8 @@ export function drawBangkok(
   const lanes = [
     {
       speed: -39,
-      bottom: 372,
-      height: 34,
+      bottom: 356,
+      height: 37,
       tuk: "tuk-red" as const,
       start: 1210,
     },
@@ -271,7 +272,7 @@ export function drawBangkok(
         vehicle("cars", frame, x, y, h, reverse, Math.abs(travel));
         brakeLights(x, y, h, frame, reverse, braking);
       }
-      const bikeHeight = reverse ? 29 : 33;
+      const bikeHeight = reverse ? 32 : 33;
       const scooterX = position(distance + 80 + 5 * Math.sin(time * 1.2 + i));
       vehicle(
         "scooters",

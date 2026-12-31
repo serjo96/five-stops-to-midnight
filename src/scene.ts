@@ -1,8 +1,11 @@
 import { freeTable, guestTable, type Cafe } from "./cafe";
+import { outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
 import { drawCityLife, viennaPedestrianX, points, type loadCityLife } from "./city-life";
+import { magazine } from "./korea";
 import { stops } from "./pyongyang";
 import { playVienna } from "./wheel-sound";
+import { treeCharms } from "./finale";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
 import { finale, type moscow } from "./city";
 import { drawPatriki, drawPatrikiTraffic } from "./patriki";
@@ -122,7 +125,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -408,9 +411,9 @@ export function createScene(
         });
         g.restore();
         if (souvenirs.naturalWidth) {
-          const charms = [[-4, 54], [-31, 101], [28, 101], [-40, 156], [29, 149]];
+          const charms = treeCharms;
           const cell = souvenirs.width / charms.length;
-          charms.forEach(([dx, dy], i) => {
+          charms.forEach(({ x: dx, y: dy }, i) => {
             g.save();
             g.translate(treeX + dx, 146 + dy);
             g.rotate(Math.sin(time * 1.35 + i * 2) * 0.035);
@@ -439,8 +442,9 @@ export function createScene(
     const sourceX = Math.round((frame % 4) * 221.75) + 45;
     const sourceY = Math.floor(frame / 4) * 222 + 5;
     pixels.clearRect(0, 0, 134, 206);
-    pixels.drawImage(a.hero, sourceX, sourceY, 134, 206, 0, 0, 134, 206);
-    if (!reducedMotion.matches) {
+    const outfit = outfitFrame(frame);
+    pixels.drawImage(outfit?.image ?? a.hero, outfit?.x ?? sourceX, outfit ? 0 : sourceY, 134, 206, 0, 0, 134, 206);
+    if (!outfit && !reducedMotion.matches) {
       // Keep the roots fixed and move the tips farther with each gust.
       const gust = 0.5 + 0.5 * Math.sin(animationTime * 3.1);
       for (let row = 24; row < 58; row++) {
@@ -487,6 +491,10 @@ export function createScene(
       g.scale(face, -0.64);
       drawHero();
       g.restore();
+    }
+    if (bangkok && companionX !== undefined) {
+      light(companionX, 421, 23, 5, "#171437d9");
+      prop(bangkok.companion, companionX, 420, 86, true);
     }
     if (!cafe.seated) light(x, y + 1, heroWidth * 0.47, 5, "#171437d9");
     g.translate(Math.round(x * 2) / 2, y);
@@ -538,7 +546,8 @@ export function createScene(
         { x: 550 - shift, y: 282, width: 120, height: 56 },
         { x: 700 - shift, y: 145, width: 70, height: 220 },
         { x: 1050 - ((cityTime * 15) % 1360) - left, y: 358, width: 48, height: 72 },
-      ].map((point, i) => ({ ...point, name: stops[i].name })) : vienna ? [
+        { x: magazine.x - left, y: 404, width: 48, height: 48 },
+      ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
         { name: "Трамвай", x: tramX - left, y: 265 },
         { name: "Собор Святого Стефана", x: 480 - sx, y: 155 },
         { name: "Витрина галереи", x: 645 - sx, y: 231 },
@@ -559,9 +568,12 @@ export function createScene(
       passingCar,
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
+      companionX: toScreen(companionX ?? x),
       patrikiBarX: toScreen(414 + left - Math.round(left * 0.91)),
       cardX: toScreen(width - 38),
       letterX: toScreen(finale.letter),
+      treeX: toScreen(finale.tree),
+      scale,
       hotelX: toScreen(hotel.x),
       hotelWidth: bangkok ? hotel.height * bangkok.kempinski.width / bangkok.kempinski.height * scale : 0,
     };
