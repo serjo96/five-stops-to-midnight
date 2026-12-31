@@ -1,3 +1,4 @@
+import { drawChinatown, godEntrance, restaurant } from "./chinatown";
 import { freeTable, guestTable, type Cafe } from "./cafe";
 import { outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
@@ -26,6 +27,9 @@ export function createScene(
     Math.random(),
   ]);
   let camera = NaN;
+  let wasChinatown = false;
+  let lead = 52;
+  let turnSteps = 0;
   let tramTime = 0;
   let cityTime = 0;
 
@@ -125,7 +129,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false, chinatown = false) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -136,15 +140,24 @@ export function createScene(
       g.imageSmoothingEnabled = false;
     }
     g.setTransform(2, 0, 0, 2, 0, 0);
-    const focus = resting ? x + (finale.tree - x) / 2 : x;
+    // On a reversal Sergey crosses behind Dasha before taking the lead again.
+    if (chinatown) {
+      const target = face * 52;
+      const previousLead = lead;
+      lead = wasChinatown ? lead + clamp(target - lead, -dt * 420, dt * 420) : target;
+      turnSteps += Math.abs(lead - previousLead);
+      companionX = x + lead;
+    }
+    const focus = chinatown ? x + lead / 2 : resting ? x + (finale.tree - x) / 2 : x;
     const target = clamp(focus - W * (W < 420 ? 0.47 : 0.37), 0, width - W);
-    camera = Number.isNaN(camera)
+    camera = Number.isNaN(camera) || chinatown !== wasChinatown
       ? target
       : clamp(
           camera + (target - camera) * (1 - Math.exp(-9 * dt)),
           0,
           width - W,
         );
+    wasChinatown = chinatown;
     const left = Math.round(camera * 2) / 2;
 
     const plazaStart = W < 420 ? 0.23 : 0.04;
@@ -178,7 +191,11 @@ export function createScene(
     let shift = 0;
     if (bangkok) {
       trafficTime += dt;
-      drawBangkok(g, bangkok, a.sky, W, left, trafficTime, highlight);
+      if (chinatown) {
+        const venue = Math.abs(x - godEntrance.x) < Math.abs(x - restaurant.x) ? "god" : "restaurant";
+        drawChinatown(g, bangkok, W, left, trafficTime, highlight ? venue : undefined);
+      }
+      else drawBangkok(g, bangkok, a.sky, W, left, trafficTime, highlight);
     } else if (riverside) {
       const start = Math.max(0, c.start - W * 0.47);
       const progress = clamp((left - start) / (c.width - W - start), 0, 1);
@@ -384,7 +401,7 @@ export function createScene(
     } else if (patriki && life) {
       drawPatriki(g, life["patriki-people"], life["patriki-walk"], cityTime, left, W);
       drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light);
-    } else if (!winter) {
+    } else if (!winter && !chinatown) {
       for (const p of c.trees) {
         light(p, 397, 76, 12, "#160c28e0");
         prop(a.tree, p, 405, 258, p > 600);
@@ -397,7 +414,7 @@ export function createScene(
         light(p, 402, 39, 8, "#140d32ee");
         prop(a.lamp, p, 405, 214);
       }
-    } else {
+    } else if (winter) {
       for (let i = 0; i < width; i += 686)
         g.drawImage(a.path, i, 312, 687, 141);
       if (home) garlands(reducedMotion.matches ? 0 : t);
@@ -521,8 +538,24 @@ export function createScene(
       g.restore();
     }
     if (bangkok && companionX !== undefined) {
-      light(companionX, 421, 23, 5, "#171437d9");
-      prop(bangkok.companion, companionX, 420, 86, true);
+      const feet = chinatown ? 418 - 8 * (1 - Math.abs(lead) / 52) : 420;
+      light(companionX, feet + 1, 23, 5, "#171437d9");
+      if (chinatown && (steps || Math.abs(lead) < 52)) {
+        const sheet = bangkok["companion-walk"];
+        const phase = Math.floor((steps + turnSteps) / 10 + 2) % 8;
+        const size = sheet.width / 4;
+        // Align each pose to the planted shoe without stretching the sprite.
+        const sole = [304, 304, 304, 304, 305, 305, 305, 305][phase];
+        const scale = 86 / 297;
+        g.save();
+        g.translate(Math.round(companionX * 2) / 2, Math.round(feet * 2) / 2);
+        g.scale(face, 1);
+        g.drawImage(sheet, phase % 4 * size, Math.floor(phase / 4) * size,
+          size, size, -size * scale / 2, -sole * scale, size * scale, size * scale);
+        g.restore();
+      } else {
+        prop(bangkok.companion, companionX, feet, 86, chinatown ? face < 0 : true);
+      }
     }
     if (!cafe.seated) light(x, y + 1, heroWidth * 0.47, 5, "#171437d9");
     g.translate(Math.round(x * 2) / 2, y);
@@ -559,7 +592,7 @@ export function createScene(
       prop(a.tree, -150 - left * 1.15, 460, 510);
       prop(a.tree, 1540 - left * 1.15, 460, 510, true);
       if (agent?.active) agent.draw(g, portrait, x - left, y, face, W);
-    } else if (bangkok) {
+    } else if (bangkok && !chinatown) {
       prop(a.tree, -180 - left * 1.15, 520, 410);
       prop(a.tree, 2110 - left * 1.15, 520, 410, true);
     }
@@ -602,8 +635,8 @@ export function createScene(
       letterX: toScreen(finale.letter),
       treeX: toScreen(finale.tree),
       scale,
-      hotelX: toScreen(hotel.x),
-      hotelWidth: bangkok ? hotel.height * bangkok.kempinski.width / bangkok.kempinski.height * scale : 0,
+      hotelX: toScreen(chinatown ? restaurant.x : hotel.x),
+      hotelWidth: chinatown && bangkok ? restaurant.height * bangkok["yaowarat-terrace"].width / bangkok["yaowarat-terrace"].height * scale : bangkok ? hotel.height * bangkok.kempinski.width / bangkok.kempinski.height * scale : 0,
     };
   };
 }

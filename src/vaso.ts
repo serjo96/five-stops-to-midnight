@@ -27,6 +27,21 @@ const introductions = [
   { speaker: host, text: "Знаю ещё одно место. Думаю, тебе понравится" },
 ];
 
+export function drawSeatedGuest(g: CanvasRenderingContext2D, guests: HTMLImageElement, i: number, raised: boolean, nod: number) {
+  const w = guests.width / 4, h = guests.height / 2;
+  const sy = raised ? h : 0;
+  // Keep the sprite continuous. The head sways, tapering to zero at the neck.
+  const rows = 115;
+  const head = 35;
+  for (let row = 0; row < head; row++) {
+    const shift = Math.round(nod * (head - row));
+    g.drawImage(guests, i * w, sy + row * h / rows, w, h / rows,
+      -57 + shift, row - 67, 114, 1);
+  }
+  g.drawImage(guests, i * w, sy + head * h / rows, w, h * (rows - head) / rows,
+    -57, head - 67, 114, rows - head);
+}
+
 export function createVaso(
   room: HTMLDialogElement,
   unlock: () => void,
@@ -374,8 +389,6 @@ export function createVaso(
         continue;
       }
       const raised = party ? raisingGlasses : i > 1 && (time + i * 3) % 8 < 1.4;
-      const w = guests.width / 4,
-        h = guests.height / 2;
       const drop = !i && mode === "sit" ? Math.max(0, 1 - age / 0.7) * 14
         : approaching ? Math.max(0, 1 - (arrivalTime - approachDuration) / 0.4) * 14 : 0;
       const nod = party
@@ -384,17 +397,7 @@ export function createVaso(
       g.save();
       g.translate(px, 249 - drop);
       if (i === 1 || i === 2) g.scale(-1, 1);
-      const sy = raised ? h : 0;
-      // Keep the sprite continuous. The head sways, tapering to zero at the neck.
-      const rows = 115;
-      const head = 35;
-      for (let row = 0; row < head; row++) {
-        const shift = Math.round(nod * (head - row));
-        g.drawImage(guests, i * w, sy + row * h / rows, w, h / rows,
-          -57 + shift, row - 67, 114, 1);
-      }
-      g.drawImage(guests, i * w, sy + head * h / rows, w, h * (rows - head) / rows,
-        -57, head - 67, 114, rows - head);
+      drawSeatedGuest(g, guests, i, raised, nod);
       g.restore();
     }
     if (!seated && mode !== "sit") {

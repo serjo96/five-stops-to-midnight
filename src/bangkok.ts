@@ -3,7 +3,11 @@ import { rollWheels } from "./wheels";
 import { bangkok } from "./city";
 
 const files = [
+  "god-facade",
+  "yaowarat",
+  "yaowarat-terrace",
   "companion",
+  "companion-walk",
   "train",
   "scooters",
   "cars",
@@ -28,7 +32,7 @@ export async function loadBangkokArt() {
       image.src =
         "./art/" +
         name +
-        (name === "walk" || name === "walk-extra" || name === "vaso" || name === "asphalt" || name === "cars" ? ".webp" : ".png");
+        (name === "god-facade" || name === "companion-walk" || name.startsWith("yaowarat") || name === "walk" || name === "walk-extra" || name === "vaso" || name === "asphalt" || name === "cars" ? ".webp" : ".png");
       await image.decode();
       art[name] = image;
     }),

@@ -1,7 +1,7 @@
 import { updateVienna, stopVienna, startVienna } from "./vienna";
 import { renderJazz } from "./firefly";
 
-type Effect = "click" | "shipBell" | "bell" | "glass" | "phone";
+type Effect = "shaker" | "click" | "shipBell" | "bell" | "glass" | "phone";
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 let sceneVolume = 1;
@@ -11,7 +11,7 @@ const playing = new Set<AudioBufferSourceNode>();
 
 // Build each effect once, then reuse its samples for every strike.
 function synthesize(audio: AudioContext, effect: Effect) {
-  const duration = { click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
+  const duration = { shaker: 0.8, click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(duration * rate), rate);
   const samples = buffer.getChannelData(0);
@@ -22,7 +22,15 @@ function synthesize(audio: AudioContext, effect: Effect) {
       samples[i] += volume * Math.sin(2 * Math.PI * frequency * t) * Math.exp(-t / decay);
     }
   };
-  if (effect === "click") {
+  if (effect === "shaker") {
+    let last = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const noise = Math.random() - 0.5;
+      const pulse = Math.sin(Math.PI * (i / rate * 6 % 1)) ** 6;
+      samples[i] = (noise - last) * pulse * 0.16;
+      last = noise;
+    }
+  } else if (effect === "click") {
     tone(1360, 0.006, 0.17);
     tone(2450, 0.003, 0.12);
     tone(740, 0.007, 0.12, 0.006);
@@ -266,7 +274,7 @@ export function stopStreet() {
 let jazz: AudioBuffer | undefined;
 let band: { source: AudioBufferSourceNode; volume: GainNode } | undefined;
 
-export function startJazz() {
+export function startJazz(level = 0.72) {
   prepareSound();
   if (!context || muted || band) return;
   jazz ??= renderJazz(context);
@@ -276,7 +284,7 @@ export function startJazz() {
   source.loop = true;
   source.connect(volume).connect(master!);
   volume.gain.setValueAtTime(0, context.currentTime);
-  volume.gain.linearRampToValueAtTime(0.72, context.currentTime + 0.6);
+  volume.gain.linearRampToValueAtTime(level, context.currentTime + 0.6);
   source.start();
   band = { source, volume };
 }
@@ -500,4 +508,16 @@ export function startSurf(duration: number) {
     gain.gain.setTargetAtTime(0, context!.currentTime, 0.025);
     source.stop(context!.currentTime + 0.15);
   };
+}
+
+let rooftopAmbience: HTMLAudioElement | undefined;
+export function startTerraceSound() {
+  if (muted) return;
+  startJazz(0.27);
+  rooftopAmbience ??= music("bangkok", 0.09);
+  void rooftopAmbience.play().catch(() => {});
+}
+export function stopTerraceSound() {
+  stopJazz();
+  rooftopAmbience?.pause();
 }
