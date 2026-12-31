@@ -3,13 +3,19 @@ import { playSound, ringVasoBell, vasoParty } from "./wheel-sound";
 const dasha = 229, host = 306, guest = 488;
 const greeting = [
   { speaker: host, text: "— Hola, hola, señorita! Добро пожаловать в чудесный Бангкок!" },
-  { speaker: dasha, text: "— А я думала, мы начнём с тайской кухни. И вот я уже в Испании!" },
-  { speaker: host, text: "— Это аперитив перед местной богемной жизнью. Мне кажется, вам чуточку не хватает богемы." },
-  { speaker: dasha, text: "— Тогда начнём с аперитива. Что посоветуете?" },
+  { speaker: dasha, text: "— Я думала, начнём с чего-нибудь местного. А мы почему-то начали с испанского!" },
+  { speaker: host, text: "— Это небольшой аперитив перед богемной жизнью. Чтобы Бангкок тебя не так пугал." },
+];
+const negroni = [
+  { speaker: dasha, text: "Ммм, негрони… Крепенькое, как я люблю!" },
+  { speaker: host, text: "Мой выбор! Уважаю. Мы с тобой только крепкое и пьём." },
 ];
 const atCounter = [
   { speaker: host, text: "Ну что, добро пожаловать на бангкокские Патрики" },
   { speaker: dasha, text: "Посмотрим, насколько они соответствуют московским" },
+  { speaker: dasha, text: "— Тогда начнём с аперитива. Что посоветуете?" },
+  { speaker: host, text: "— Я бы взял негрони. И давай закажем что-нибудь перекусить. Для начала в самый раз." },
+  { speaker: dasha, text: "— Хорошо, давай начнём с коктейля!" },
 ];
 const specialOffer = [
   { speaker: dasha, text: "Смотри, за сто долларов можно заказать шоты на весь бар, и весь персонал будет танцевать!" },
@@ -58,8 +64,9 @@ export function createVaso(
     new Image(),
     new Image(),
     new Image(),
+    new Image(),
   ];
-  const [background, guests, staff, hero, friends] = art;
+  const [background, guests, staff, hero, friends, toastFrames] = art;
   const keys = new Set<string>();
   let mode = "walk",
     x = 90,
@@ -94,6 +101,7 @@ export function createVaso(
               "vaso-staff.webp",
               "summer.png",
               "vaso-walk.webp",
+              "vaso-toast.webp",
             ][i];
         await img.decode();
       }),
@@ -150,7 +158,7 @@ export function createVaso(
       sitting = false;
       walk();
     }]);
-    if (!served) options.push(["Заказать коктейль", () => change("mix")]);
+    if (!served) options.push(["Заказать негрони", () => change("mix")]);
     if (!offerRead) {
       options.push(["Посмотреть меню", () => speak(specialOffer, () => {
         offerRead = true;
@@ -217,6 +225,9 @@ export function createVaso(
   };
   window.addEventListener("blur", () => keys.clear());
 
+  function drawNegroni(x: number) {
+    g.drawImage(toastFrames, 144, 72, 21, 21, x - 5, 190, 10, 10);
+  }
   function rect(x: number, y: number, w: number, h: number, color: string) {
     g.fillStyle = color;
     g.fillRect(Math.round(x), Math.round(y), w, h);
@@ -353,18 +364,17 @@ export function createVaso(
         rect(px + 2, y - 17, 1, 10, "#933043");
         rect(px - 6, y - 16, 5, 5, "#ffbd38");
       }
-    } else if (!party && (served || (mode === "mix" && age > 1.6))) {
-      const px = 278 - Math.min(1, age - 1.6) * 9;
-      const drink = served ? 269 : px;
-      rect(drink - 4, 194, 9, 14, "#fef6d3");
-      rect(drink - 3, 197, 7, 10, "#e84241");
-      rect(drink + 2, 191, 1, 8, "#762035");
-      rect(drink - 5, 192, 5, 5, "#ffae32");
+    } else if (!party && mode !== "toast" && (served || (mode === "mix" && age > 1.6))) {
+      const progress = served ? 1 : Math.min(1, age - 1.6);
+      if (mode !== "sip") drawNegroni(265 - 20 * progress);
+      drawNegroni(270 + 20 * progress);
     }
     const seated =
       mode === "bell" ||
       mode === "seated" ||
       mode === "mix" ||
+      mode === "sip" ||
+      mode === "toast" ||
       party ||
       (mode === "talk" && sitting);
     const seats = [123, 229, 306, 409, 488];
@@ -397,7 +407,15 @@ export function createVaso(
       g.save();
       g.translate(px, 249 - drop);
       if (i === 1 || i === 2) g.scale(-1, 1);
-      drawSeatedGuest(g, guests, i, raised, nod);
+      const holding = (mode === "toast" && i < 2) || (mode === "sip" && i === 0);
+      if (holding) {
+        const lift = Math.min(1, age / 0.55, (1.8 - age) / 0.55);
+        const step = Math.round(lift * (mode === "toast" ? 5 : 3));
+        const frame = mode === "sip" && step > 0 ? step + 5 : step;
+        g.drawImage(toastFrames, frame * 240, i * 240, 240, 240, -57, -67, 114, 115);
+      } else {
+        drawSeatedGuest(g, guests, i, raised, nod);
+      }
       g.restore();
     }
     if (!seated && mode !== "sit") {
@@ -477,7 +495,12 @@ export function createVaso(
     } else if (mode === "mix" && age > 2.6) {
       served = true;
       playSound("glass", 0.45);
-      menu();
+      change("toast");
+    } else if (mode === "toast") {
+      if (age >= 0.55 && age - dt < 0.55) playSound("glass", 0.9);
+      if (age >= 1.8) change("sip");
+    } else if (mode === "sip" && age >= 1.8) {
+      speak(negroni, menu);
     } else if (mode === "bell" && age >= 1.25) {
       change("party");
       partyStart = now;

@@ -63,7 +63,19 @@ const reactions: Line[][] = [
 const tasting = [
   ["Теперь первый глоток.", "Попробовать мартини"],
   ["А теперь — копчёная оливка.", "Съесть оливку"],
-  ["Ещё один глоток. Как изменился вкус?", "Допить мартини"],
+  ["А теперь ещё глоток.", "Допить мартини"],
+];
+const afterTasting: Line[] = [
+  ["Бармен", "Ну как, изменился вкус?"],
+  [
+    "Даша",
+    "Ого! Сначала мартини был такой резкий, а после оливки стал мягче. И теперь ещё дымком отдаёт.",
+  ],
+  [
+    "Сергей",
+    "Слушай, а ведь из всего этого ритуала тебе больше всего понравилась оливка.",
+  ],
+  ["Даша", "Да! И её даже на ладонь класть не пришлось."],
 ];
 const pause = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -93,6 +105,7 @@ export async function playGodBar(
     served = false,
     olive = true,
     approach = 0;
+  let speakingSince = 0;
   let raised = -1,
     handoff = false,
     gesture = 0;
@@ -104,8 +117,15 @@ export async function playGodBar(
     g.drawImage(closeup ? palm : interior, 0, 0, 384, 256);
     if (!closeup) {
       const progress = approach ? Math.min(1, (now - approach) / 800) : 0;
-      const bartenderX = Math.round(248 - progress * 88);
-      g.drawImage(bartender, bartenderX - 31, 80, 62, 78);
+      const bartenderX = Math.round(260 - progress * 81);
+      const bartenderWidth = (66 * bartender.width) / bartender.height;
+      g.drawImage(
+        bartender,
+        bartenderX - bartenderWidth / 2,
+        93,
+        bartenderWidth,
+        66,
+      );
       // Occlude the bartender below the back edge of the counter.
       const cut = (interior.height * 157) / 256;
       g.drawImage(
@@ -126,24 +146,28 @@ export async function playGodBar(
         g.fillRect(186, 155, 5, 4);
       }
       const motion = Math.min(1, (now - gesture) / 680);
-      // The hips sit 69 units below the sprite top, on the stool rims at y=181.
+      // The hips sit 64 units below the sprite top, on the stool rims at y=181.
       for (const [i, guest] of [dasha, sergey].entries()) {
         const width = (guest.width * 96) / guest.height;
-        const seat = i === 0 ? 158 : 201;
+        const seat = i === 0 ? 152 : 209;
         const settle = still ? 0 : Math.max(0, 1 - time / 0.7) * 9;
         const lean =
           raised === i && motion < 1 ? Math.sin(motion * Math.PI) : 0;
         g.save();
         g.translate(seat, 181 - settle);
-        g.rotate((i ? -1 : 1) * lean * 0.1);
-        g.drawImage(guest, -width / 2, -69, width, 96);
+        const speaking = name.textContent === (i === 0 ? "Даша" : "Сергей");
+        const beat = Math.min(1, (now - speakingSince) / 850);
+        const emphasis =
+          !still && speaking ? Math.sin(beat * Math.PI) * 0.025 : 0;
+        g.rotate((i ? -1 : 1) * (lean * 0.1 + emphasis));
+        g.drawImage(guest, -width / 2, -64, width, 96);
         g.restore();
       }
       if (handoff && motion < 1) {
         g.fillStyle = "#f19b38";
         g.fillRect(
-          168 + Math.round(20 * motion),
-          165 - Math.round(10 * Math.sin(motion * Math.PI)),
+          162 + Math.round(31 * motion),
+          168 - Math.round(10 * Math.sin(motion * Math.PI)),
           6,
           3,
         );
@@ -152,6 +176,7 @@ export async function playGodBar(
     animation = requestAnimationFrame(draw);
   }
   function say([speaker, text]: Line) {
+    speakingSince = performance.now();
     name.textContent = speaker;
     words.textContent = text;
   }
@@ -263,6 +288,7 @@ export async function playGodBar(
       }
       await pause(680);
     }
+    await talk(afterTasting);
     say([
       "Сергей",
       "Ну что, готова к следующему заведению? Там хотя бы не придётся нарушать кашрут.",

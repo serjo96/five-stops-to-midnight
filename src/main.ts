@@ -16,7 +16,7 @@ function saveEvening(step: number) {
 import { createCafe, freeTable } from "./cafe";
 import { loadCityLife } from "./city-life";
 import { createArrival } from "./arrival";
-import { prologueMusic, startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic, quietPyongyang } from "./wheel-sound";
+import { startIntro, pauseIntro, resetIntro, fadeSound, startBeijing, stopBeijing, startCityMusic, stopCityMusic, quietPyongyang } from "./wheel-sound";
 import { resetVienna, viennaThoughts } from "./vienna";
 import { createGallery } from "./gallery";
 import { resetWardrobe, unlockOutfit } from "./wardrobe";
@@ -345,7 +345,7 @@ function setDestination(target: number) {
     const label = "Перейти в город " + route[target].name;
     visit.setAttribute("aria-label", label);
     visit.title = label;
-    travelHint.textContent = "Нажми на открытку, чтобы перейти в город";
+    travelHint.textContent = "Нажми на открытку, чтобы продолжить путешествие";
   }
 }
 function showAlbum() {
@@ -620,12 +620,13 @@ async function run() {
   let stage = 0;
   let midnightTime = 0;
   const counter = get("#strike");
-  const patrikiStops = [414, carStop, 880];
+  const patrikiMiddle = (route[0].start + route[0].width - 76) / 2;
   let introStep = 0;
   let carTime = 0;
   let aside = "";
   let asideUntil = 0;
   let phoneApproach = false;
+  let choosingDirection = false;
   let ringAt = 0;
   const speech = get<HTMLButtonElement>("#midnight");
   const line = get("#midnight span");
@@ -961,6 +962,7 @@ async function run() {
     carTime = 0;
     aside = "";
     phoneApproach = false;
+    choosingDirection = false;
     ringAt = 0;
     clearTimeout(replyTimer);
     document.body.classList.remove("phone-approach");
@@ -1086,7 +1088,7 @@ async function run() {
       showCard(bangkok ? city : destination, index === 0 ? city.message : city.name + " · открытка в альбоме");
       setDestination(destinationIndex);
       if (firstCard) travelHint.textContent += ". Собирай открытки из каждого города, чтобы сохранить воспоминания о путешествии";
-      openDialog(destinationIndex === 0 ? "Домой, в Москву" : "Следующая остановка");
+      openDialog(destinationIndex === 0 ? "Домой, в Москву" : "Следующая остановка — " + destination.name);
     }
   }
   const start = get<HTMLButtonElement>("#cover button");
@@ -1098,10 +1100,15 @@ async function run() {
   cover.oncancel = (event) => event.preventDefault();
   cover.showModal();
   const coverSound = get<HTMLButtonElement>("#cover-sound");
-  prologueMusic("cover");
+  const coverTrack = new Audio("./sound/cover.mp3");
+  coverTrack.loop = true;
+  coverTrack.volume = 0.32;
   const unlockCover = () => {
-    if (coverSound.getAttribute("aria-pressed") === "true") prepareSound();
+    if (coverSound.getAttribute("aria-pressed") === "true" && coverTrack.paused) {
+      void coverTrack.play().catch(() => {});
+    }
   };
+  unlockCover();
   cover.addEventListener("pointerdown", unlockCover);
   cover.addEventListener("keydown", unlockCover);
   coverSound.onclick = () => {
@@ -1109,7 +1116,8 @@ async function run() {
     coverSound.textContent = sound.textContent = enabled ? "🔊" : "🔇";
     coverSound.setAttribute("aria-pressed", String(enabled));
     sound.setAttribute("aria-pressed", String(enabled));
-    prologueMusic(enabled ? "cover" : undefined);
+    if (enabled) unlockCover();
+    else coverTrack.pause();
   };
   const restartFromCover = await new Promise<boolean>((resolve) => {
     start.onclick = () => {
@@ -1119,12 +1127,15 @@ async function run() {
     newGame.onclick = () => restart.showModal();
     if (!newGame.hidden) {
       get("#confirm-restart").onclick = () => {
+        cover.classList.add("restarting");
         restart.close();
         resolve(true);
       };
     }
   });
-  prologueMusic();
+  cover.removeEventListener("pointerdown", unlockCover);
+  cover.removeEventListener("keydown", unlockCover);
+  coverTrack.pause();
   start.disabled = newGame.disabled = coverSound.disabled = true;
   cover.querySelector<HTMLElement>(".cover-actions")!.style.visibility = "hidden";
   coverSound.hidden = true;
@@ -1135,14 +1146,14 @@ async function run() {
   const showPrologue = index === 0 && !finished && !collected.size;
   if (!showPrologue) enterCity(true);
   traveling = true;
-  cover.classList.add("opening");
-  requestAnimationFrame(() => {
-    Promise.all(cover.getAnimations().map((animation) => animation.finished)).finally(() => {
-      cover.close();
-      if (showPrologue) void openPatriki(true);
-      else traveling = false;
-    });
-  });
+  if (!restartFromCover) {
+    cover.classList.add("opening");
+    const art = cover.querySelector<HTMLElement>(".cover-art")!;
+    await Promise.allSettled(art.getAnimations().map(animation => animation.finished));
+  }
+  cover.close();
+  if (showPrologue) void openPatriki(true);
+  else traveling = false;
   function tick(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -1173,13 +1184,13 @@ async function run() {
     const chinatown = inBangkok && evening >= 3;
     const atEntrance = chinatown && x >= (visitedGod ? restaurant.x - 142 : godEntrance.x);
     const dir = ((!inBangkok || atEntrance) && tourLines.length) || paused || phoneApproach || resting || cafe.seated || arrival.active || stage === 2 || stage === 3 ? 0 :
-      approachingPoster ? 1 : walkingHome ? 1 :
+      approachingPoster || walkingHome || (patriki && introStep === 2 && carTime > 0) ? 1 :
       Number(held.has("ArrowRight") || held.has("KeyD") || held.has("touch1")) -
       Number(held.has("ArrowLeft") || held.has("KeyA") || held.has("touch0"));
     const prev = x;
     const speed = stage ? 76 : 108;
     const edge = chinatown ? 80 : 28;
-    const nextStop = patriki ? patrikiStops[Math.max(0, introStep - 1)] : undefined;
+    const nextStop = patriki && introStep < 4 ? (introStep < 2 ? 414 : patrikiMiddle) : undefined;
     const limit = nextStop ?? (chinatown ? (visitedGod ? restaurant.x - 52 : godEntrance.x) : end);
     x = Math.max(edge, Math.min(limit, x + dir * speed * dt));
     const midpoint = finale.midnight;
@@ -1227,14 +1238,20 @@ async function run() {
     if (patriki && !paused) {
       if (introStep === 0) nextIntro(now);
       if (carTime > 0) carTime += dt;
-      if (!aside && introStep === 1 && x >= patrikiStops[0]) nextIntro(now);
-      if (!aside && introStep === 2 && x >= patrikiStops[1] && !carTime) carTime = dt;
-      if (introStep === 2 && carTime >= passDuration) nextIntro(now);
-      if (!aside && introStep === 3 && x >= patrikiStops[2]) {
+      if (!aside && introStep === 1 && x >= 414) nextIntro(now);
+      if (!aside && introStep === 2 && x >= carStop && !carTime) carTime = dt;
+      if (introStep === 2 && x >= patrikiMiddle && carTime >= passDuration) nextIntro(now);
+      if (!aside && introStep === 3 && x >= patrikiMiddle) {
         introStep++;
         phoneApproach = true;
         release();
         document.body.classList.add("phone-approach");
+        aside = "Надо подумать…";
+        asideUntil = now + 2200;
+        choosingDirection = true;
+      }
+      if (choosingDirection && !aside) {
+        choosingDirection = false;
         ticketTitle.hidden = ticket.hidden = true;
         selected = stay;
         booking.showModal();
@@ -1354,6 +1371,10 @@ async function run() {
         const button = document.createElement("button");
         button.dataset.point = point.name;
         button.setAttribute("aria-label", point.name);
+        if (point.name === "Витрина галереи") {
+          button.textContent = "Посмотреть картины";
+          button.setAttribute("aria-label", button.textContent);
+        }
         if (point.name === poster) button.dataset.poster = "";
         if (point.name === magazine.name) button.dataset.magazine = "";
         button.onclick = () => {
@@ -1402,14 +1423,23 @@ async function run() {
         marker.style.setProperty("--point-inset", inset + "px");
         marker.hidden ||= guideAway || Boolean(tourLines.length) || Math.abs(stops[i].near - x) > 80;
       }
-      marker.style.left = point.x + "px";
+      const galleryPoint = point.name === "Витрина галереи";
+      const margin = galleryPoint ? marker.offsetWidth / 2 + 8 : 0;
+      marker.style.left = Math.max(margin, Math.min(innerWidth - margin, point.x)) + "px";
       marker.style.top = point.y + "px";
-      marker.style.width = point.width + "px";
-      marker.style.height = point.height + "px";
+      if (!galleryPoint) {
+        marker.style.width = point.width + "px";
+        marker.style.height = point.height + "px";
+      }
     });
+    if (!bookingAlert.hidden) {
+      const margin = bookingAlert.offsetWidth / 2 + 8;
+      bookingAlert.style.left = Math.max(margin, Math.min(innerWidth - margin, pos.heroX)) + "px";
+      bookingAlert.style.top = pos.heroTop - 16 + "px";
+    }
     if (!speech.hidden) {
       const margin = speech.offsetWidth / 2 + 8;
-      const speakerX = chinatown && tourLines[0] === godArrival.at(-1) ? pos.heroX : inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX :
+      const speakerX = chinatown && tourLines[0] === godArrival.at(-1) ? pos.heroX : inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX - 29 * pos.scale :
         touring && tourLines[0]?.startsWith("Гид:") ? pos.guideX : pos.heroX;
       let center = Math.max(margin, Math.min(innerWidth - margin, speakerX));
       if (inBeijing && beijingWalk.near) {
@@ -1418,8 +1448,8 @@ async function run() {
         center = Math.max(margin, Math.min(center, rightEdge - speech.offsetWidth / 2));
       }
       speech.style.left = center + "px";
-      speech.style.top = inBangkok && companionX !== undefined ? "70%" : "";
-      const offset = inBeijing || (inBangkok && companionX !== undefined) ? speakerX - center : 0;
+      speech.style.top = inVienna && cafe.seated ? "72%" : inBangkok && companionX !== undefined ? "70%" : "";
+      const offset = (inVienna && cafe.seated) || inBeijing || (inBangkok && companionX !== undefined) ? speakerX - center : 0;
       speech.style.setProperty("--speaker-offset", Math.max(16 - margin, Math.min(margin - 16, offset)) + "px");
     }
     const atGod = chinatown && nearGod();

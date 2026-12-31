@@ -13,6 +13,22 @@ import { drawPatriki, drawPatrikiTraffic } from "./patriki";
 type City = typeof moscow;
 type Art = Record<keyof City["art"], HTMLImageElement>;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+
+function tableOutline(seat: HTMLImageElement) {
+  const outline = document.createElement("canvas");
+  outline.width = 198;
+  outline.height = 136;
+  const ctx = outline.getContext("2d")!;
+  // Trace the empty table once at the scene's 2× resolution.
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) {
+    ctx.drawImage(seat, 0, 0, seat.width / 2, seat.height, x, y, 196, 134);
+  }
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = "#ffe6a5";
+  ctx.fillRect(0, 0, outline.width, outline.height);
+  return outline;
+}
+
 export function createScene(
   canvas: HTMLCanvasElement,
   c: City,
@@ -43,6 +59,7 @@ export function createScene(
   pixels.imageSmoothingEnabled = false;
   const beijing = c.id === "beijing";
   const vienna = c.id === "vienna";
+  const outline = vienna && life ? tableOutline(life.seat) : undefined;
   const riverside = c.id === "pyongyang";
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const winter = c.id === "moscow";
@@ -348,10 +365,13 @@ export function createScene(
           if (p === freeTable) {
             const seat = life.seat;
             light(p, 402, 54, 7, "#4a2736b0");
-            g.save();
-            if (tableHighlight) g.filter = "drop-shadow(2px 0 0 #fff0bd) drop-shadow(-2px 0 0 #fff0bd) drop-shadow(0 2px 1px #ffce7e)";
+            if (!cafe.seated && outline) {
+              g.save();
+              g.globalAlpha = tableHighlight ? 0.95 : 0.55;
+              g.drawImage(outline, p - 49.5, 334.5, 99, 68);
+              g.restore();
+            }
             g.drawImage(seat, cafe.seated ? seat.width / 2 : 0, 0, seat.width / 2, seat.height, p - 49, 335, 98, 67);
-            g.restore();
             if (cafe.sip && !reducedMotion.matches) {
               g.drawImage(life.sip, 10, 0, 146, 140, p - 49, 335, 36, 35);
             } else if (cafe.hasCoffee) {
@@ -610,7 +630,6 @@ export function createScene(
         { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
         { name: "Трамвай", x: tramX - left, y: 265 },
-        { name: "Собор Святого Стефана", x: 480 - sx, y: 155 },
         { name: "Витрина галереи", x: 645 - sx, y: 231 },
         { name: poster, x: posterX - sx, y: posterY },
         { name: "Старый фасад", x: 790 - sx, y: 145 },
@@ -629,6 +648,7 @@ export function createScene(
       passingCar,
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
+      heroTop: (y - heroHeight) * scale,
       companionX: toScreen(companionX ?? x),
       cardX: toScreen(width - 38),
       letterX: toScreen(finale.letter),

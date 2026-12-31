@@ -959,18 +959,18 @@ dialog {
 @media (pointer: coarse), (max-width: 720px) {
   #coffee-table span {
     opacity: 1;
-    padding: 12px 14px;
-    font-size: 14px;
-    border: 2px solid #ffda90;
-    box-shadow: 0 0 14px #ffbf6580, 0 3px #302035;
+    padding: 6px 9px;
+    font-size: 13px;
+    border-color: #ffda9099;
+    border-radius: 4px;
     pointer-events: auto;
   }
   #coffee-table span::after {
     content: "";
     position: absolute;
     top: 100%;
-    left: calc(50% - 8px);
-    border: 8px solid transparent;
+    left: calc(50% - 5px);
+    border: 5px solid transparent;
     border-top-color: #ffda90;
   }
 }
@@ -1029,21 +1029,6 @@ dialog {
 body.agent > :not(canvas) { visibility: hidden; }
 body.agent { background: #070811; }
 
-[data-city="vienna"] [data-point="Витрина галереи"]::before {
-  content: "";
-  width: 38px;
-  height: 38px;
-  background: #302035 url("/art/vienna-kiss.webp") center / cover;
-  border: 3px double #ffda90;
-  border-radius: 2px;
-  box-shadow: 0 0 0 2px #493557, 0 3px 6px #241932;
-}
-[data-city="vienna"] [data-point="Витрина галереи"]:is(:hover, :focus-visible)::before {
-  outline: 2px solid #fff2d7;
-}
-[data-city="vienna"] [data-point="Витрина галереи"]:is(:hover, :focus-visible)::after {
-  display: block;
-}
 #gallery {
   width: min(94vw, 750px);
   padding: clamp(12px, 3vw, 24px);
@@ -1248,18 +1233,20 @@ body.agent { background: #070811; }
   0%, 65% { background-position: 100% 0; }
   90%, 100% { background-position: 0 0; }
 }
-#cover.opening {
-  animation: reveal 1.15s ease-in-out forwards;
+#cover.opening, #cover.restarting { background: #070810; }
+#cover.restarting > * { visibility: hidden; }
+#cover.opening :is(.cover-art, #title) {
+  animation: cover-fade-out 1.15s ease-in-out forwards;
 }
-@keyframes reveal {
-  to { opacity: 0; transform: scale(1.22); }
+@keyframes cover-fade-out {
+  to { opacity: 0; }
 }
 @media (max-aspect-ratio: 5/4) {
   .cover-art { left: min(50% + 34dvh, 90%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .eyelid { display: none; }
-  #cover.opening, .cover-art::before, .snow, .snow::before, .breath, .glint { animation: none; }
+  #cover.opening :is(.cover-art, #title), .cover-art::before, .snow, .snow::before, .breath, .glint { animation: none; }
   .breath { opacity: 0; }
 }
 
@@ -1388,9 +1375,8 @@ body.agent { background: #070811; }
 
 #booking-alert {
   position: fixed;
-  inset: 39% auto auto 50%;
   margin: 0;
-  transform: translateX(-50%);
+  transform: translate(-50%, -100%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1418,9 +1404,9 @@ body.agent { background: #070811; }
 }
 #booking-alert strong { display: block; color: #ffe2aa; }
 @media (pointer: fine) and (min-width: 721px) {
-  #booking-alert {
-    top: 55%;
-    transform: translate(-50%, -50%);
+  #midnight.intro, #midnight.memory,
+  :is([data-city="pyongyang"], [data-city="vienna"]) #midnight {
+    top: 71%;
   }
 }
 @keyframes phone-buzz {
@@ -1717,6 +1703,37 @@ body.agent { background: #070811; }
   font-weight: bold;
 }
 
+[data-city="vienna"] [data-point="Витрина галереи"] {
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  transform: translate(-50%, calc(-100% + 24px));
+  font-size: 14px;
+  color: #fff4dd;
+  text-shadow: 0 1px 2px #1b1221;
+  background: #261b30f5;
+  border: 1px solid #f7d999;
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+[data-city="vienna"] [data-point="Витрина галереи"][hidden] { display: none; }
+[data-city="vienna"] [data-point="Витрина галереи"]::before {
+  content: "";
+  position: static;
+  transform: none;
+  width: 48px;
+  height: 48px;
+  background: #302035 url("/art/vienna-kiss.webp") center / cover;
+  border: 3px double #ffda90;
+  border-radius: 2px;
+  box-shadow: none;
+}
+[data-city="vienna"] [data-point="Витрина галереи"]:is(:hover, :focus-visible) {
+  background: #42304a;
+  border-color: #fff2d7;
+}
 #prologue {
   position: fixed;
   inset: 0;

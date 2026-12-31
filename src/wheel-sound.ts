@@ -236,7 +236,7 @@ export function stopBeijing() {
 }
 
 let prologueTrack: HTMLAudioElement | undefined;
-export function prologueMusic(scene?: "january" | "phuket" | "cover") {
+export function prologueMusic(scene?: "january" | "phuket") {
   const previous = prologueTrack;
   if (previous) {
     const gain = trackGains.get(previous);
@@ -248,7 +248,7 @@ export function prologueMusic(scene?: "january" | "phuket" | "cover") {
   if (intro && context) trackGains.get(intro)?.gain.setTargetAtTime(0, context.currentTime, 0.15);
   const track = music(scene, 0);
   prologueTrack = track;
-  if (context) trackGains.get(track)?.gain.setTargetAtTime(scene === "phuket" ? 0.21 : 0.32, context.currentTime, 0.35);
+  if (context) trackGains.get(track)?.gain.setTargetAtTime(scene === "phuket" ? 0.38 : 0.32, context.currentTime, 0.35);
   void track.play().catch(() => {});
 }
 
@@ -522,8 +522,8 @@ export function startSurf(duration: number) {
   source.buffer = buffer;
   source.connect(gain).connect(master);
   gain.gain.setValueAtTime(0, currentTime);
-  gain.gain.linearRampToValueAtTime(1, currentTime + Math.min(0.7, duration / 2));
-  gain.gain.setValueAtTime(1, currentTime + Math.max(duration - 1, duration / 2));
+  gain.gain.linearRampToValueAtTime(0.35, currentTime + Math.min(0.7, duration / 2));
+  gain.gain.setValueAtTime(0.35, currentTime + Math.max(duration - 1, duration / 2));
   gain.gain.linearRampToValueAtTime(0, currentTime + duration);
   source.start();
   return () => {

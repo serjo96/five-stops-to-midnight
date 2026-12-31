@@ -22,19 +22,19 @@
 #disclaimer small {
   font: 10px/1.6 "Press Start 2P";
   color: #aaa9bd;
-  animation: reveal .4s .2s both;
+  animation: disclaimer-reveal .4s .2s both;
 }
 #disclaimer h1 {
   color: #ffda90;
   font-size: clamp(17px, 5vw, 36px);
   margin: 1.1em 0;
-  animation: reveal .4s both;
+  animation: disclaimer-reveal .4s both;
 }
 #disclaimer p {
   font-size: inherit;
   margin: 1em 0;
   line-height: 1.55;
-  animation: reveal .45s .45s both;
+  animation: disclaimer-reveal .45s .45s both;
 }
 #disclaimer p:nth-of-type(2) { animation-delay: 1s; }
 #disclaimer p:nth-of-type(3) { animation-delay: 1.65s; }
@@ -53,14 +53,14 @@
   padding: 14px 16px;
   margin-top: .8em;
   transition: transform .15s, background .15s;
-  animation: reveal .45s 3.1s both;
+  animation: disclaimer-reveal .45s 3.1s both;
 }
 #disclaimer button:is(:hover, :focus-visible) {
   background: #342a38;
   transform: translateY(-2px);
 }
 #disclaimer button:active { transform: translateY(2px); }
-@keyframes reveal {
+@keyframes disclaimer-reveal {
   from { opacity: 0; visibility: hidden; }
   to { opacity: 1; visibility: visible; }
 }

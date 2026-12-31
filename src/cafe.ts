@@ -2,20 +2,11 @@ export const freeTable = 510;
 export const guestTable = 616;
 const menu = [
   {
-    type: "coffee",
-    title: "Кофе",
+    type: "order",
+    title: "Заказать",
     items: [
-      { label: "Венский меланж", lines: ["Меланж для вас. Под молочной пенкой ещё горячий кофе."] },
-      { label: "Эспрессо", lines: ["Ваш эспрессо. Вот и стакан воды к нему."] },
-      { label: "Капучино", lines: ["Капучино с корицей. Чувствуете, как пахнет?"] },
-    ],
-  },
-  {
-    type: "dessert",
-    title: "Десерты",
-    items: [
-      { label: "Торт «Захер»", lines: ["Кусочек «Захера» и немного взбитых сливок. Попробуйте вместе!"] },
-      { label: "Яблочный штрудель", lines: ["Штрудель ещё тёплый. Яблоки сегодня особенно сочные."] },
+      { label: "Венский меланж", lines: ["Меланж для вас. Попробуйте первый глоток прямо через пенку."] },
+      { dessert: true, label: "Торт «Захер»", lines: ["Кусочек «Захера» со взбитыми сливками. Под шоколадом тонкий слой абрикосового джема."] },
     ],
   },
   {
@@ -25,19 +16,24 @@ const menu = [
       {
         label: "Что за Джеймс Бонд тут?",
         lines: [
-          "В Вене снимали «Искры из глаз» с Тимоти Далтоном. Помните сцену, где пары вальсируют? Дирижёра сыграл Джон Барри, композитор фильмов о Бонде.",
-          "Вон дальше по улице висит афиша. Присмотритесь к ней, когда будете проходить мимо.",
+          "В Вене снимали «Искры из глаз». Там есть сцена с вальсом. Знаете, кто дирижирует оркестром? Сам Джон Барри, который написал музыку к фильму!",
+          "Вон справа по улице висит афиша. Присмотритесь к ней, когда будете проходить мимо.",
         ],
       },
       {
-        label: "Как звучит Вена в кино?",
+        label: "Где снимали «Третьего человека»?",
         lines: [
-          "В «Третьем человеке» Вена звучит как цитра. Режиссёр Кэрол Рид услышал Антона Караса за игрой в венской таверне и пригласил его написать музыку к фильму.",
+          "Помните, как Орсон Уэллс смотрит вниз из кабинки колеса обозрения? Это наш Пратер. А сцену погони снимали под городом, в канализации.",
+          "У нас даже экскурсия есть по тем самым тоннелям. Только я бы на вашем месте начал с колеса.",
         ],
       },
       {
-        label: "Зачем к кофе подают воду?",
-        lines: ["Попробуйте глоток воды перед первым глотком кофе. Так легче уловить вкус. А стакан я вам ещё раз наполню, если захотите посидеть подольше."],
+        label: "Где увидеть «Поцелуй» Климта?",
+        lines: [
+          "В Верхнем Бельведере. А пока взгляните на витрину по соседству. Там есть «Поцелуй» и ещё один золотой портрет Климта. Узнаете героиню фильма «Женщина в золотом»?",
+          "Впрочем, вам бы хорошего гида. Такого, который и про картины знает всё, и про кино.",
+        ],
+        reply: "Хм, а я знаю одного такого. Надо будет в следующий раз взять его с собой.",
       },
     ],
   },
@@ -52,7 +48,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
   let dessertOrder = false;
   let elapsed = 0;
   let waiterX = 716;
-  let target = guestTable;
+
   let arrival = 0;
   let servedGuest = false;
   let departure = 0;
@@ -64,7 +60,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
     state = "walking";
     elapsed = 0;
     waiterX = 716;
-    target = guestTable;
+
     arrival = departure = 0;
     servedGuest = false;
   }
@@ -73,7 +69,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
     dialog.close();
     state = "walking";
     hasCoffee = hasDessert = false;
-    target = guestTable;
+
     arrival = departure = 0;
   }
 
@@ -89,14 +85,14 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
       button.onclick = () => {
         dialog.close();
         const lines = item.lines.map(line => "Официант: " + line);
+        if ("reply" in item) lines.push("Даша (про себя): " + item.reply);
         if (group.type === "talk") {
           speak(lines);
           return;
         }
         response = lines;
-        dessertOrder = group.type === "dessert";
+        dessertOrder = "dessert" in item;
         state = "waiting";
-        target = freeTable;
         arrival = departure = 0;
       };
       choices.append(button);
@@ -104,8 +100,11 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
   }
 
   function interact() {
-    if (state === "walking") state = "seated";
-    else if (state === "waiting") stand();
+    if (state === "walking") {
+      state = "seated";
+      waiterX = freeTable + 44;
+      arrival = departure = 0;
+    } else if (state === "waiting") stand();
     else {
       dialog.showModal();
       dialog.scrollTop = 0;
@@ -115,26 +114,29 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
   function update(dt: number) {
     elapsed += dt;
     if (state === "served") servedTime += dt;
+    if (state === "waiting") {
+      arrival += dt;
+      if (arrival >= 1.1) {
+        state = "served";
+        if (dessertOrder) hasDessert = true;
+        else hasCoffee = true;
+        speak(response);
+        servedTime = 0;
+        arrival = 0;
+      }
+      return;
+    }
+    if (state !== "walking") return;
     if (departure > 0) {
       departure = Math.max(0, departure - dt);
-      if (!departure) {
-        arrival = 0;
-        target = guestTable;
-      }
-    } else if (state === "waiting" || (!servedGuest && elapsed > 1.5)) {
-      const distance = target + 36 - waiterX;
+      if (!departure) arrival = 0;
+    } else if (!servedGuest && elapsed > 1.5) {
+      const distance = guestTable + 36 - waiterX;
       waiterX += Math.sign(distance) * Math.min(Math.abs(distance), dt * 68);
       if (Math.abs(distance) < 0.5) {
         arrival += dt;
         if (arrival >= 1.1) {
-          if (target === freeTable) {
-            state = "served";
-            if (dessertOrder) hasDessert = true;
-            else hasCoffee = true;
-            speak(response);
-            servedTime = 0;
-          }
-          else servedGuest = true;
+          servedGuest = true;
           departure = 1;
         }
       }
@@ -167,7 +169,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
     },
     get serving() {
       return (
-        arrival > 0 || ((servedGuest || state === "served") && waiterX < 716 && state !== "waiting")
+        arrival > 0 || state !== "walking"
       );
     },
     get pose() {
@@ -175,7 +177,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
     },
     get goingLeft() {
       return (
-        state === "waiting" || (!servedGuest && elapsed > 1.5) || departure > 0
+        state !== "walking" || (!servedGuest && elapsed > 1.5 && waiterX >= guestTable + 36) || departure > 0
       );
     },
   };
