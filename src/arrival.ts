@@ -4,13 +4,16 @@ const replies = [
   "Подожди-ка секунду… Я нашёл тебе человека, который знает Бангкок.",
   "А он знает, где здесь местные Патрики?",
   "Он ответил, что для московской красотки уже всё организовано.",
-  "Сегодня вечером встречаетесь в Firefly Jazz Bar!",
+  "Сегодня вечером встречаетесь в VASO Spanish Tapas Bar!",
 ];
 const messageTimes = [7.2, 9.7, 13.2, 16, 19.5];
 const chatEnd = 23;
 
 export function createArrival(speech: HTMLElement) {
   const line = speech.querySelector("span")!;
+  const translation = document.createElement("small");
+  translation.className = "arrival-translation";
+  translation.textContent = "«Идём в испанский тапас-бар!»";
   const phone = document.querySelector<HTMLElement>("#phone")!;
   const prompt = phone.querySelector<HTMLElement>(".prompt")!;
   const conversation = phone.querySelector<HTMLElement>(".conversation")!;
@@ -21,12 +24,12 @@ export function createArrival(speech: HTMLElement) {
   let textLength = -1;
 
   function finish() {
+    translation.remove();
     active = false;
     phone.hidden = true;
     speech.hidden = true;
     document.body.classList.remove("arrival");
   }
-  phone.querySelector("button")!.onclick = finish;
 
   function start() {
     elapsed = 0;
@@ -49,7 +52,10 @@ export function createArrival(speech: HTMLElement) {
     speech.hidden = chatting;
     phone.hidden = !chatting;
     if (elapsed >= chatEnd) {
-      line.textContent = "Ну тогда время идти в бар!";
+      if (!translation.isConnected) {
+        line.textContent = "¡Vamos a un bar de tapas español!";
+        speech.append(translation);
+      }
       return;
     }
     if (!chatting) return;
@@ -68,7 +74,10 @@ export function createArrival(speech: HTMLElement) {
     typing.hidden = elapsed < 6.2 || elapsed >= 13.2;
   }
   function skipLine() {
-    elapsed = elapsed < 3 ? 3 : chatEnd + 3.5;
+    if (!active) return;
+    if (elapsed < 3) elapsed = 3;
+    else if (elapsed < chatEnd) elapsed = messageTimes.find(time => time > elapsed) ?? chatEnd;
+    else return finish();
     advance(0);
   }
   return { start, finish, advance, skipLine, get active() { return active; } };

@@ -1,7 +1,7 @@
 export const moscow = {
   id: "moscow",
   name: "Москва",
-  subtitle: "1 января 2026",
+  subtitle: "Март 2026",
   width: 1220,
   start: 340,
   mailbox: 675,

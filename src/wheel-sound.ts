@@ -102,6 +102,14 @@ export function toggleSound() {
   return !muted;
 }
 
+export function playAgentTheme() {
+  if (muted) return;
+  const track = new Audio("./sound/agent.mp3");
+  track.volume = 0.55;
+  void track.play().catch(() => {});
+  return track;
+}
+
 export function fadeSound(target: number, duration: number) {
   sceneVolume = target;
   if (!master || !context) return;
@@ -310,4 +318,69 @@ export function playVienna(tramX: number, heroX: number, cafes: number[], paused
   if (!context || muted || context.state !== "running") return;
   const cafeDistance = Math.min(...cafes.map(x => Math.abs(x - heroX)));
   updateVienna(context, tramX - heroX, cafeDistance, paused);
+}
+
+let roomTracks: HTMLAudioElement[] = [];
+let partyTrack: HTMLAudioElement | undefined;
+let partying = false;
+
+export function startVasoSound() {
+  if (muted) return;
+  if (!roomTracks.length) roomTracks = [music("cafe", 0.22), music("bangkok-beat", 0.19)];
+  if (partying) {
+    if (partyTrack) partyTrack.muted = false;
+    return;
+  }
+  for (const track of roomTracks) void track.play().catch(() => {});
+}
+
+export function stopVasoSound() {
+  for (const track of roomTracks) track.pause();
+  if (partyTrack) partyTrack.muted = true;
+}
+
+export function vasoParty(active: boolean) {
+  partying = active;
+  if (active) {
+    for (const track of roomTracks) track.pause();
+    playSound("bell", 0.7, 1.34);
+    // Optional local recording. The choreography also runs without it.
+    partyTrack ??= music("macarena", 0.52);
+    partyTrack.loop = false;
+    partyTrack.muted = muted;
+    partyTrack.currentTime = 0;
+    void partyTrack.play().catch(() => {});
+  } else {
+    partyTrack?.pause();
+    if (partyTrack) partyTrack.currentTime = 0;
+    startVasoSound();
+  }
+}
+
+export function startSurf(duration: number) {
+  if (muted || !context || !master) return;
+  const { sampleRate, currentTime } = context;
+  const buffer = context.createBuffer(1, Math.ceil(sampleRate * duration), sampleRate);
+  const samples = buffer.getChannelData(0);
+  let swell = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / sampleRate;
+    const noise = Math.random() * 2 - 1;
+    swell += 0.035 * (noise - swell);
+    const wave = 0.5 + 0.5 * Math.sin(2.6 * time - 1);
+    samples[i] = swell * 0.48 + noise * (0.018 + 0.065 * wave);
+  }
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  source.connect(gain).connect(master);
+  gain.gain.setValueAtTime(0, currentTime);
+  gain.gain.linearRampToValueAtTime(1, currentTime + Math.min(0.7, duration / 2));
+  gain.gain.setValueAtTime(1, currentTime + Math.max(duration - 1, duration / 2));
+  gain.gain.linearRampToValueAtTime(0, currentTime + duration);
+  source.start();
+  return () => {
+    gain.gain.setTargetAtTime(0, context!.currentTime, 0.025);
+    source.stop(context!.currentTime + 0.15);
+  };
 }

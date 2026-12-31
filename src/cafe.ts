@@ -1,14 +1,50 @@
 export const freeTable = 510;
 export const guestTable = 616;
-const labels = {
-  walking: "Сесть за столик",
-  seated: "Заказать кофе",
-  waiting: "Встать",
-  served: "Встать",
-};
+const menu = [
+  {
+    type: "coffee",
+    title: "Кофе",
+    items: [
+      { label: "Венский меланж", lines: ["Меланж для вас. Под молочной пенкой ещё горячий кофе."] },
+      { label: "Эспрессо", lines: ["Ваш эспрессо. Вот и стакан воды к нему."] },
+      { label: "Капучино", lines: ["Капучино с корицей. Чувствуете, как пахнет?"] },
+    ],
+  },
+  {
+    type: "dessert",
+    title: "Десерты",
+    items: [
+      { label: "Торт «Захер»", lines: ["Кусочек «Захера» и немного взбитых сливок. Попробуйте вместе!"] },
+      { label: "Яблочный штрудель", lines: ["Штрудель ещё тёплый. Яблоки сегодня особенно сочные."] },
+    ],
+  },
+  {
+    type: "talk",
+    title: "Спросить официанта",
+    items: [
+      {
+        label: "Что стоит посмотреть в Вене?",
+        lines: ["Пройдитесь по Рингштрассе. За один круг увидите и оперу, и ратушу.", "А в переулках за собором присмотритесь к вывескам. Там столько забавных деталей!"],
+      },
+      {
+        label: "Куда сходить, если интересуешься искусством?",
+        lines: ["За «Поцелуем» Климта идите в Бельведер. А если любите графику, загляните в Альбертину."],
+      },
+      {
+        label: "Чем особенная венская кофейная культура?",
+        lines: ["У нас можно заказать одну чашку и просидеть весь день за газетой.", "Вот и вы оставайтесь, сколько хотите."],
+      },
+    ],
+  },
+] as const;
 
-export function createCafe() {
-  let state: keyof typeof labels = "walking";
+export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogElement) {
+
+  let state: "walking" | "seated" | "waiting" | "served" = "walking";
+  let response: string[] = [];
+  let hasCoffee = false;
+  let hasDessert = false;
+  let dessertOrder = false;
   let elapsed = 0;
   let waiterX = 716;
   let target = guestTable;
@@ -18,6 +54,8 @@ export function createCafe() {
   let servedTime = 0;
 
   function reset() {
+    dialog.close();
+    hasCoffee = hasDessert = false;
     state = "walking";
     elapsed = 0;
     waiterX = 716;
@@ -26,16 +64,46 @@ export function createCafe() {
     servedGuest = false;
   }
 
+  function stand() {
+    dialog.close();
+    state = "walking";
+    hasCoffee = hasDessert = false;
+    target = guestTable;
+    arrival = departure = 0;
+  }
+
+  dialog.querySelector("button")!.onclick = stand;
+  const choices = dialog.querySelector("div")!;
+  for (const group of menu) {
+    const heading = document.createElement("strong");
+    heading.textContent = group.title;
+    choices.append(heading);
+    for (const item of group.items) {
+      const button = document.createElement("button");
+      button.textContent = item.label;
+      button.onclick = () => {
+        dialog.close();
+        const lines = item.lines.map(line => "Официант: " + line);
+        if (group.type === "talk") {
+          speak(lines);
+          return;
+        }
+        response = lines;
+        dessertOrder = group.type === "dessert";
+        state = "waiting";
+        target = freeTable;
+        arrival = departure = 0;
+      };
+      choices.append(button);
+    }
+  }
+
   function interact() {
     if (state === "walking") state = "seated";
-    else if (state === "seated") {
-      state = "waiting";
-      target = freeTable;
-      arrival = departure = 0;
-    } else {
-      state = "walking";
-      target = guestTable;
-      arrival = departure = 0;
+    else if (state === "waiting") stand();
+    else {
+      dialog.showModal();
+      dialog.scrollTop = 0;
     }
   }
 
@@ -56,6 +124,9 @@ export function createCafe() {
         if (arrival >= 1.1) {
           if (target === freeTable) {
             state = "served";
+            if (dessertOrder) hasDessert = true;
+            else hasCoffee = true;
+            speak(response);
             servedTime = 0;
           }
           else servedGuest = true;
@@ -73,17 +144,16 @@ export function createCafe() {
     interact,
     update,
     get label() {
-      return labels[state];
+      return state === "waiting" ? "Встать" : "Меню и разговор";
     },
     get seated() {
       return state !== "walking";
     },
     get sip() {
-      return state === "served" && servedTime % 6 > 1.8 && servedTime % 6 < 3.6;
+      return hasCoffee && servedTime % 6 > 1.8 && servedTime % 6 < 3.6;
     },
-    get hasCoffee() {
-      return state === "served";
-    },
+    get hasCoffee() { return hasCoffee; },
+    get hasDessert() { return hasDessert; },
     get guestCoffee() {
       return servedGuest;
     },

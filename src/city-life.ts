@@ -24,9 +24,7 @@ export async function loadCityLife(id: string) {
   return art;
 }
 
-const guideX = 610;
-
-export function groupPosition(time: number) {
+function groupPosition(time: number) {
   const cycle = time % 38;
   const progress = Math.min(
     1,
@@ -38,18 +36,6 @@ export function groupPosition(time: number) {
 export const hotelX = 656;
 export const points = {
   beijing: [{ name: "Витрина бутика", x: 873, y: 279, width: 48, height: 100 }],
-  pyongyang: [
-    { name: "Гид", x: guideX, y: 348, width: 46, height: 82 },
-    {
-      name: "Сфотографировать панораму",
-      x: 390,
-      y: 283,
-      width: 55,
-      height: 50,
-    },
-    { name: "Запись в блокнот", x: 905, y: 283, width: 55, height: 50 },
-    { name: "Спросить гида о башне", x: 665, y: 302, width: 48, height: 50 },
-  ],
 };
 
 export function drawCityLife(
@@ -60,6 +46,7 @@ export function drawCityLife(
   width: number,
   light: (x: number, y: number, w: number, h: number, color: string) => void,
   cafe?: Cafe,
+  guide?: { x: number; face: number; steps: number },
 ) {
   const visible = (x: number, margin: number) =>
     x + margin >= left && x - margin <= left + width;
@@ -108,7 +95,7 @@ export function drawCityLife(
   if (art.terraces) {
     pedestrian(0, -60 + ((time * 25 + 705) % 1340), 415, 76, 1, time * 25 + 705);
     pedestrian(1, 1280 - ((time * 22 + 180) % 1340), 418, 80, -1, time * 22 + 180);
-    pedestrian(2, -60 + ((time * 15 + 185) % 1340), 411, 72, 1, time * 15 + 185);
+    pedestrian(2, viennaPedestrianX(time), 411, 72, 1, time * 15 + 185);
     if (cafe?.serving) {
       const image = art.service;
       const h = 82;
@@ -222,12 +209,15 @@ export function drawCityLife(
     const door = Math.max(0, Math.min(1, cycle - 6, 12 - cycle));
     vehicle(0, car, 365, 42, false, door);
     const passing = (time + 4) % 23;
-    if (passing < 9) vehicle(2, 1350 - passing * 172, 383, 36, true);
-    if (passing > 12) vehicle(1, 1350 - (passing - 12) * 146, 383, 40, true);
+    const passingCar = passing < 9 ? 1350 - passing * 172 :
+      passing > 12 ? 1350 - (passing - 12) * 146 : undefined;
+    if (passingCar !== undefined)
+      vehicle(passing < 9 ? 2 : 1, passingCar, 383, passing < 9 ? 36 : 40, true);
     figure(3, 722, 350, 74);
     figure(0, 1290 - ((time * 32 + 400) % 1360), 402, 75);
     figure(1, 1290 - ((time * 26 + 150) % 1360), 400, 73);
     figure(2, -70 + ((time * 29 + 210) % 1360), 405, 74);
+    return passingCar;
   } else {
     g.fillStyle = "#241c3d85";
     g.fillRect(left, 346, width, 30);
@@ -241,8 +231,8 @@ export function drawCityLife(
     g.fillStyle = "#211d374d";
     g.fillRect(left, 284, width, 1);
     vehicle(3, trolley, 370, 89, true);
+    if (guide) pedestrian(0, guide.x, 397, 76, guide.face, guide.steps || undefined);
     for (const [row, x, y, delay] of [
-      [0, guideX, 397, 0],
       [1, 550, 395, 0.65],
       [2, 496, 400, 1.2],
     ]) {
@@ -261,4 +251,8 @@ export function drawCityLife(
     }
     pedestrian(3, 1290 - ((time * 15 + 240) % 1360), 394, 72, -1, time * 15 + 240);
   }
+}
+
+export function viennaPedestrianX(time: number) {
+  return -60 + ((time * 15 + 185) % 1340);
 }

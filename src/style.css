@@ -341,28 +341,6 @@ dialog {
   }
 }
 
-#hotel-entry {
-  position: fixed;
-  transform: translateX(-50%);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  clip-path: polygon(18% 4%, 81% 3%, 89% 15%, 94% 95%, 7% 95%, 11% 20%);
-}
-#hotel-entry span {
-  position: absolute;
-  bottom: 11%;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ffedc3;
-  padding: 3px 10px;
-  background: #251f21ec;
-  border: 1px solid #c7a362;
-  opacity: 0;
-}
-#hotel-entry:is(:hover,:focus-visible) span { opacity: 1; }
-@media (pointer:coarse) { #hotel-entry span { opacity:1; } }
 #firefly {
   width: min(1160px, 96vw);
   max-width: none;
@@ -626,7 +604,7 @@ dialog {
   position: fixed;
   top: 60%;
   transform: translateX(-50%);
-  padding: 8px 39px 8px 12px;
+  padding: 8px 12px;
   background: #fff0d1;
   color: #34223c;
   border: 2px solid #493557;
@@ -638,27 +616,6 @@ dialog {
 #midnight:disabled {
   padding-right: 12px;
   pointer-events: none;
-}
-#next-line {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 3px;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  font-size: 22px;
-  line-height: 1;
-  background: #ead3b0;
-}
-#midnight:hover #next-line, #midnight:focus-visible #next-line {
-  background: #ffce77;
 }
 #midnight::after {
   content: "";
@@ -681,6 +638,12 @@ dialog {
   width: min(360px, 88vw);
   text-wrap: balance;
   animation: remember 350ms ease-out;
+}
+#midnight .arrival-translation {
+  display: block;
+  margin-top: 6px;
+  color: #64506b;
+  font-size: clamp(10px, 1.4vh, 13px);
 }
 @keyframes remember {
   from { opacity: 0; }
@@ -760,7 +723,7 @@ dialog {
 .phone-approach nav,
 .phone-approach #hint,
 .arrival #hint,
-.arrival #hotel-entry,
+.arrival #vaso-entry,
 .arrival #album {
   display: none;
 }
@@ -792,14 +755,6 @@ dialog {
   font-weight: bold;
   border-bottom: 1px solid #42466b;
   padding-bottom: 8px;
-}
-.phone-title button {
-  font-size: 12px;
-  border: none;
-  padding: 6px;
-  color: #c9c8e8;
-  background: transparent;
-  box-shadow: none;
 }
 .conversation {
   min-height: 0;
@@ -919,6 +874,129 @@ dialog {
 }
 #coffee-table:is(:hover,:focus-visible) span { opacity: 1; }
 #coffee-table:not([hidden]) + #coffee { display: none; }
+
+#cafe-menu {
+  width: min(92vw, 390px);
+  padding: 14px;
+  background: #302035;
+  border-color: #ffda90;
+  color: #fff2d7;
+}
+#cafe-menu strong {
+  display: block;
+  color: #ffda90;
+  margin: 8px 0;
+  font-size: 15px;
+}
+#cafe-menu button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 14px;
+  white-space: normal;
+  margin-bottom: 4px;
+}
+#cafe-menu > button {
+  margin-top: 10px;
+  border-color: #ffda90;
+}
+[data-city="vienna"] [data-point]::before { top: 50%; }
+[data-city="vienna"] [data-point]::after { display: none; }
+[data-city="vienna"] [data-point]:is(:hover,:focus-visible)::before {
+  background: #fff2d7;
+}
+[data-city="vienna"] #coffee { min-height: 44px; }
+
+[data-city="vienna"] [data-poster]::before {
+  content: "";
+  width: 8vh;
+  height: 11.55vh;
+  background: transparent;
+  border: none;
+  border-radius: 1px;
+  box-shadow: none;
+  transition: box-shadow 350ms;
+}
+[data-city="vienna"] [data-poster]:enabled:is(.near, :hover, :focus-visible)::before {
+  box-shadow: 0 0 0 1px #fff4b7, 0 0 16px 3px #ffdc8dbb;
+}
+[data-city="vienna"] [data-poster]:enabled:is(:hover, :focus-visible)::after {
+  display: block;
+  bottom: 115%;
+  max-width: 46vw;
+}
+body.agent > :not(canvas) { visibility: hidden; }
+body.agent { background: #070811; }
+
+[data-city="vienna"] [data-point="Витрина галереи"]::before {
+  content: "";
+  width: 38px;
+  height: 38px;
+  background: #302035 url("/art/vienna-kiss.webp") center / cover;
+  border: 3px double #ffda90;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px #493557, 0 3px 6px #241932;
+}
+[data-city="vienna"] [data-point="Витрина галереи"]:is(:hover, :focus-visible)::before {
+  outline: 2px solid #fff2d7;
+}
+[data-city="vienna"] [data-point="Витрина галереи"]:is(:hover, :focus-visible)::after {
+  display: block;
+}
+#gallery {
+  width: min(94vw, 750px);
+  padding: clamp(12px, 3vw, 24px);
+  background: #302035;
+  border-color: #ffda90;
+  color: #fff2d7;
+}
+.gallery-view {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 20px;
+  text-align: left;
+}
+.gallery-view img {
+  width: 100%;
+  height: min(52dvh, 380px);
+  object-fit: contain;
+  touch-action: pan-y;
+}
+.gallery-view small {
+  color: #ffda90;
+  font-size: 14px;
+}
+.gallery-view h2 {
+  margin: 10px 0;
+  font: 600 21px/1.25 "IBM Plex Mono", monospace;
+}
+.gallery-view p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.gallery-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.gallery-controls button {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+@media (max-width: 580px) {
+  .gallery-view {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .gallery-view img { height: min(40dvh, 340px); }
+  .gallery-view h2 { font-size: 18px; }
+  .gallery-view p { font-size: 14px; }
+}
 
 #cover {
   width: 100%;
@@ -1215,4 +1293,194 @@ dialog {
   white-space: nowrap;
   font-size: 13px;
   padding: 6px 10px;
+}
+
+#vaso-entry {
+  position: fixed;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-color: #ffcf80;
+}
+#vaso {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: none;
+  background: #160f16;
+  overflow: hidden;
+}
+#vaso::backdrop { background: #070a19; }
+#vaso canvas { position: absolute; width: 100%; height: 100%; }
+.vaso-title, .vaso-exit, .vaso-controls { position: absolute; }
+.vaso-title {
+  top: 5%;
+  left: 4%;
+  font: 16px "Press Start 2P";
+  text-shadow: 2px 2px #231426;
+}
+.vaso-title small { display: block; font: 14px "IBM Plex Mono"; margin-top: 6px; }
+.vaso-exit { top: 4%; right: 4%; }
+.vaso-controls {
+  bottom: max(3%, env(safe-area-inset-bottom));
+  width: 100%;
+  text-align: center;
+}
+.vaso-controls p {
+  display: inline-block;
+  margin: 0 8px 10px;
+  padding: 6px 12px;
+  background: #201624eb;
+  font-size: clamp(14px, 2vw, 18px);
+}
+.vaso-controls p:empty { display: none; }
+.vaso-actions { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; }
+#vaso button { min-height: 44px; padding: 7px 10px; font-size: 14px; border-color: #edbf83; }
+@media(max-width: 530px) {
+  #vaso button { font-size: 12px; padding: 6px; }
+  .vaso-title small { font-size: 12px; }
+}
+#vaso-entry {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+#vaso-entry span {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  background: #251f21ec;
+  padding: 6px 10px;
+  border: 1px solid #c7a362;
+}
+.vaso-sound { position: absolute; right: calc(4% + 125px); top: 4%; }
+#vaso { background: #160f16 url("/art/vaso-room.webp") center/cover; }
+#vaso::before { content:""; position:absolute; inset:0; backdrop-filter: blur(14px) brightness(.38); }
+
+.vaso-controls p[role="button"] { cursor:pointer; min-height:44px; }
+
+#boutique {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-color: #ffda90;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#window-display {
+  width: min(92vw, 420px);
+  padding: 16px;
+}
+
+#window-display button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  white-space: normal;
+}
+
+#window-display::backdrop {
+  background: #090b2855;
+}
+
+:is([data-city="pyongyang"], [data-city="vienna"]) #midnight {
+  top: 65%;
+  transform: translate(-50%, -100%);
+  width: min(330px, 86vw);
+  white-space: normal;
+  line-height: 1.4;
+  z-index: 1;
+}
+
+:is([data-city="pyongyang"], [data-city="vienna"]) [data-point] {
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  background: transparent;
+}
+
+:is([data-city="pyongyang"], [data-city="vienna"]) [data-point]::before {
+  content: "?";
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translate(calc(-50% - var(--point-inset)), -50%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #34223c;
+  background: #ffdc92;
+  border: 2px solid #493557;
+  border-radius: 50%;
+  box-shadow: 0 2px #19162c99;
+  font-weight: bold;
+}
+
+#prologue {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #060812;
+  color: #fff5df;
+}
+#prologue canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#prologue div {
+  position: absolute;
+  width: 100%;
+  transform: translateY(-50%);
+  text-align: center;
+  text-shadow: 0 2px 4px #08091b, 0 0 16px #08091b;
+}
+#prologue strong {
+  display: block;
+  font: clamp(15px, 3.4vmin, 28px) "Press Start 2P", monospace;
+}
+#prologue span {
+  display: block;
+  margin-top: 0.6em;
+  font-size: clamp(18px, 3vmin, 26px);
+}
+#prologue button {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  background: #090b17b8;
+  color: #fff5df;
+  border: 1px solid #fff5df55;
+  padding: 10px 14px;
+  font: 500 14px "IBM Plex Mono", monospace;
+}
+
+.vaso-controls:has(p[role="button"]) { position: static; }
+.vaso-controls p[role="button"] {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(340px, 86vw);
+  margin: 0;
+  text-wrap: balance;
+}
+.vaso-controls p[role="button"]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% + var(--tail) - 7px);
+  border: 7px solid transparent;
+  border-top-color: #201624eb;
 }

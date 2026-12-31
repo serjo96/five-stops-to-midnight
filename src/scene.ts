@@ -1,5 +1,7 @@
 import { freeTable, guestTable, type Cafe } from "./cafe";
-import { drawCityLife, groupPosition, points, type loadCityLife } from "./city-life";
+import { poster, posterX, posterY, type Agent } from "./agent";
+import { drawCityLife, viennaPedestrianX, points, type loadCityLife } from "./city-life";
+import { stops } from "./pyongyang";
 import { playVienna } from "./wheel-sound";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
 import { finale, type moscow } from "./city";
@@ -23,7 +25,7 @@ export function createScene(
   let camera = NaN;
   let tramTime = 0;
   let cityTime = 0;
-  const hotspots = c.id === "beijing" ? points.beijing : c.id === "pyongyang" ? points.pyongyang : [];
+
   let trafficTime = 0;
   let idleTime = 0;
   let animationTime = 0;
@@ -120,7 +122,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -143,7 +145,7 @@ export function createScene(
     const left = Math.round(camera * 2) / 2;
 
     const plazaStart = W < 420 ? 0.23 : 0.04;
-    const sx = beijing
+    let sx = beijing
       ? (950 - W) * (plazaStart + ((0.96 - plazaStart) * left) / (c.width - W))
       : clamp(
           (winter ? 542 : vienna ? 554 : 580) -
@@ -157,7 +159,13 @@ export function createScene(
           0,
           950 - W,
         );
+    // Let the eastern facade enter the frame on portrait screens.
+    if (vienna && W < 420) {
+      const progress = clamp((left - freeTable) / (c.width - W - freeTable), 0, 1);
+      sx += Math.max(0, posterX - W * 0.55 - sx) * progress;
+    }
     if (life && !reducedMotion.matches) cityTime += dt;
+    let shift = 0;
     if (bangkok) {
       trafficTime += dt;
       drawBangkok(g, bangkok, a.sky, W, left, trafficTime, highlight);
@@ -165,7 +173,7 @@ export function createScene(
       const start = Math.max(0, c.start - W * 0.47);
       const progress = clamp((left - start) / (c.width - W - start), 0, 1);
       const center = 415 + 285 * progress;
-      const shift = clamp(center - W / 2, 0, 950 - W);
+      shift = clamp(center - W / 2, 0, 950 - W);
       const crop = Math.floor(a.sky.height * 0.69);
       g.drawImage(a.sky, 0, 0, a.sky.width, crop, -shift, 0, 950, 322);
       for (let y = 261; y < 321; y += 3) {
@@ -263,7 +271,12 @@ export function createScene(
     if (winter) snow(false);
     g.save();
     g.translate(-left, 0);
-    if (riverside && life) drawCityLife(g, life, cityTime, left, W, light);
+    let passingCar: number | undefined;
+    let tramX = 0;
+    const guideX = x + 62;
+    if (riverside && life) {
+      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps });
+    }
     if (riverside) {
       for (const p of c.lamps) {
         light(p, 385, 33, 6, "#30253a99");
@@ -271,7 +284,7 @@ export function createScene(
       }
     } else if (vienna) {
       tramTime += dt;
-      const tramX = (W < 420 ? 458 : 650) - ((tramTime * 38) % 1750);
+      tramX = (W < 420 ? 458 : 650) - ((tramTime * 38) % 1750);
       playVienna(tramX, x, c.benches, !dt);
       light(tramX, 342, 114, 6, "#452339df");
       prop(a.path, tramX, 343, 124);
@@ -295,6 +308,15 @@ export function createScene(
               g.drawImage(life.sip, 10, 0, 146, 140, p - 49, 335, 36, 35);
             } else if (cafe.hasCoffee) {
               g.drawImage(a.bench, 117, 196, 31, 22, p - 16, 357, 12, 9);
+            }
+            if (cafe.hasDessert) {
+              g.fillStyle = "#fff0d1";
+              g.fillRect(p + 1, 365, 15, 2);
+              g.fillRect(p + 11, 361, 3, 4);
+              g.fillStyle = "#653333";
+              g.fillRect(p + 3, 358, 8, 7);
+              g.fillStyle = "#f6b461";
+              g.fillRect(p + 3, 362, 8, 1);
             }
             continue;
           }
@@ -327,7 +349,7 @@ export function createScene(
         prop(a.lamp, p, 341, 132);
         light(p + 10, 238, 30, 37, "#ffb85e55");
       }
-      if (life) drawCityLife(g, life, cityTime, left, W, light);
+      if (life) passingCar = drawCityLife(g, life, cityTime, left, W, light);
     } else if (patriki && life) {
       drawPatriki(g, life["patriki-people"], life["patriki-walk"], cityTime, left, W);
       drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light);
@@ -471,7 +493,7 @@ export function createScene(
     g.scale(face, 1);
     if (resting && seated.naturalWidth) {
       prop(seated, 9, -4, 88);
-    } else if (!cafe.seated) drawHero();
+    } else if (!cafe.seated && !agent?.active) drawHero();
     if (winter && !steps && !reducedMotion.matches) {
       // The exhale starts at the highest point of the breathing cycle.
       const age = (idleTime * 2.3 - Math.PI) / Math.PI;
@@ -497,22 +519,44 @@ export function createScene(
       }
       snow(true);
     } else if (vienna) {
+      agent?.drawPoster(g, posterX - sx, x - left);
       prop(a.tree, -150 - left * 1.15, 460, 510);
       prop(a.tree, 1540 - left * 1.15, 460, 510, true);
+      if (agent?.active) agent.draw(g, portrait, x - left, y, face, W);
     } else if (bangkok) {
       prop(a.tree, -180 - left * 1.15, 520, 410);
       prop(a.tree, 2110 - left * 1.15, 520, 410, true);
     }
     const scale = canvas.clientWidth / W;
     const toScreen = (worldX: number) => canvas.offsetLeft + (worldX - left) * scale;
+    // The skyline scrolls more slowly than the street and its pedestrians.
+    const hotspots = beijing
+      ? points.beijing.map(point => ({ ...point, x: point.x - sx }))
+      : riverside ? [
+        { x: 365 - left, y: 324, width: 125, height: 88 },
+        { x: 415 - shift, y: 177, width: 98, height: 148 },
+        { x: 550 - shift, y: 282, width: 120, height: 56 },
+        { x: 700 - shift, y: 145, width: 70, height: 220 },
+        { x: 1050 - ((cityTime * 15) % 1360) - left, y: 358, width: 48, height: 72 },
+      ].map((point, i) => ({ ...point, name: stops[i].name })) : vienna ? [
+        { name: "Трамвай", x: tramX - left, y: 265 },
+        { name: "Собор Святого Стефана", x: 480 - sx, y: 155 },
+        { name: "Витрина галереи", x: 645 - sx, y: 231 },
+        { name: poster, x: posterX - sx, y: posterY },
+        { name: "Старый фасад", x: 790 - sx, y: 145 },
+        { name: "Летняя терраса", x: 868 - left, y: 351 },
+        { name: "Прохожая", x: viennaPedestrianX(cityTime) - left, y: 381 },
+      ].map(point => ({ ...point, width: 42, height: 42 })) : [];
     return {
-      points: hotspots.map((point, i) => ({
+      guideX: toScreen(guideX),
+      points: hotspots.map(point => ({
         ...point,
-        x: toScreen(beijing ? left + point.x - sx : point.x + (i === 0 || i === 3 ? groupPosition(cityTime) : 0)),
+        x: canvas.offsetLeft + point.x * scale,
         y: point.y * scale,
         width: point.width * scale,
         height: point.height * scale,
       })),
+      passingCar,
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
       patrikiBarX: toScreen(414 + left - Math.round(left * 0.91)),

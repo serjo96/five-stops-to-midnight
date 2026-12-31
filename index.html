@@ -26,15 +26,24 @@
     <canvas
       aria-label="Прогулка по набережной. Стрелки или A и D для ходьбы, E у открытки."
     ></canvas>
-    <button id="hotel-entry" aria-label="Войти в Firefly Jazz Bar" hidden><span>Войти ↗</span></button>
+    <button id="vaso-entry" hidden aria-label="Войти в VASO"><span>Войти в VASO</span></button>
+    <dialog id="vaso" aria-label="VASO Spanish Tapas Bar">
+      <canvas aria-label="Зал VASO"></canvas>
+      <div class="vaso-title">VASO <small>Spanish Tapas Bar</small></div>
+      <button class="vaso-sound" aria-label="Звук">🔊</button>
+      <button class="vaso-exit">← На улицу</button>
+      <div class="vaso-controls">
+        <p aria-live="polite"></p>
+        <div class="vaso-actions"></div>
+      </div>
+    </dialog>
     <button type="button" id="midnight" title="Пропустить реплику" hidden>
       <span>Вот и полночь…</span>
-      <span id="next-line" aria-hidden="true">»</span>
     </button>
     <div id="strike" hidden></div>
     <section id="phone" aria-label="Телефон героини" hidden>
       <div class="phone-body">
-        <div class="phone-title">ChatGPT <button type="button">Пропустить</button></div>
+        <div class="phone-title">ChatGPT</div>
         <div class="conversation" aria-live="polite">
           <div class="prompt"></div>
           <div class="answer" hidden></div>
@@ -91,7 +100,32 @@
     </nav>
     <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть за столик</span></button>
     <button id="coffee" hidden></button>
+    <dialog id="cafe-menu" aria-label="Венское кафе">
+      <div></div>
+      <button>Встать</button>
+    </dialog>
     <button id="tree-letter" aria-label="Прочитать новогоднее письмо" hidden></button>
+    <dialog id="gallery" aria-label="Витрина художественной галереи">
+      <div class="gallery-view">
+        <img alt="" />
+        <div aria-live="polite">
+          <small></small>
+          <h2></h2>
+          <p></p>
+        </div>
+      </div>
+      <div class="gallery-controls">
+        <button aria-label="Предыдущая картина">←</button>
+        <button>К прогулке</button>
+        <button aria-label="Следующая картина">→</button>
+      </div>
+    </dialog>
+    <button id="boutique" hidden>Посмотреть витрину</button>
+    <dialog id="window-display" aria-labelledby="window-question">
+      <p id="window-question"></p>
+      <button type="button"></button>
+      <button type="button"></button>
+    </dialog>
     <button id="walk-on" hidden>Идти дальше →</button>
     <button id="patriki-bar" hidden>У бара</button>
     <button id="action" aria-label="Открыть открытку" hidden><img alt="" /><span hidden>2027…</span></button>

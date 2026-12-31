@@ -1,4 +1,6 @@
+import { beijingAnchors, drawPedestrianPose, stride } from "./pedestrian";
 import { rollWheels } from "./wheels";
+import { bangkok } from "./city";
 
 const files = [
   "train",
@@ -7,13 +9,15 @@ const files = [
   "tuk-blue",
   "tuk-red",
   "office",
-  "terrace",
+  "vaso",
+  "walk",
+  "walk-extra",
   "kempinski",
   "asphalt",
 ] as const;
 type BangkokArt = Record<(typeof files)[number], HTMLImageElement>;
 
-export const hotel = { x: 1360, bottom: 325, height: 257 };
+export const hotel = { x: 1360, bottom: 310, height: 225 };
 
 export async function loadBangkokArt() {
   const art = {} as BangkokArt;
@@ -23,7 +27,7 @@ export async function loadBangkokArt() {
       image.src =
         "./art/" +
         name +
-        (name === "asphalt" || name === "cars" ? ".webp" : ".png");
+        (name === "walk" || name === "walk-extra" || name === "vaso" || name === "asphalt" || name === "cars" ? ".webp" : ".png");
       await image.decode();
       art[name] = image;
     }),
@@ -43,11 +47,12 @@ export function drawBangkok(
   const panoramaWidth = 1350;
   const start = width < 420 ? 0.333 : 0.17;
   const offset = Math.round(
-    (panoramaWidth - width) * (start + ((1 - start) * left) / (1680 - width)),
+    (panoramaWidth - width) * (start + ((1 - start) * left) / (bangkok.width - width)),
   );
   // Keep the base of the skyline fixed at the far curb.
+  const curb = 315;
   const skyHeight = 458;
-  const skyTop = 315 - skyHeight * (550 / sky.height);
+  const skyTop = curb - skyHeight * (550 / sky.height);
   g.drawImage(sky, -offset, skyTop, panoramaWidth, skyHeight);
 
   function sprite(
@@ -87,25 +92,68 @@ export function drawBangkok(
   );
   const roadWidth = 390;
   for (let x = -(left % roadWidth); x < width; x += roadWidth) {
-    g.drawImage(art.asphalt, Math.floor(x), 315, roadWidth + 1, 135);
+    g.drawImage(art.asphalt, Math.floor(x), curb, roadWidth + 1, 135);
   }
 
   sprite(art.office, 85 - left, 323, 178);
-  sprite(art.terrace, 816 - left, 325, 140);
+
   g.save();
   if (highlight) {
     g.filter =
       "drop-shadow(2px 0 0 #fff0bd) drop-shadow(-2px 0 0 #fff0bd) drop-shadow(0 2px 1px #ffce7e)";
   }
   sprite(art.kempinski, hotel.x - left, hotel.bottom, hotel.height);
+  sprite(art.vaso, hotel.x - left, curb - 5, 105);
   g.restore();
+  const pavement = hotel.x - left - 180;
+  // Match the pavement and the dark curb edge in the panorama.
+  g.fillStyle = "#705774";
+  g.fillRect(pavement, curb - 9, 360, 9);
+  for (let i = 0; i < 20; i++) {
+    const x = pavement + i * 18;
+    g.fillStyle = i % 3 ? "#94758b" : "#a18498";
+    g.fillRect(x, curb - 8, 17, 4);
+    g.fillStyle = "#d8b8b5";
+    g.fillRect(x, curb - 4, 17, 1);
+    g.fillStyle = "#483852";
+    g.fillRect(x, curb - 3, 17, 2);
+  }
+  g.fillStyle = "#211c36";
+  g.fillRect(pavement, curb - 1, 360, 1);
+
+  // Fade only at the ends of the street, independently of the camera.
+  const walkers = [
+    [0, 130, 13, curb - 6],
+    [1, 420, -11, curb - 4],
+    [2, 640, 16, curb - 5],
+    [0, 890, -14, curb - 4],
+    [1, 1190, 12, curb - 5],
+    [2, 1470, -15, curb - 6],
+  ];
+  for (const [person, origin, speed, feet] of walkers) {
+    const distance = time * speed + origin;
+    const worldX = ((distance % bangkok.width) + bangkok.width) % bangkok.width;
+    const px = worldX - left;
+    if (px < -25 || px > width + 25) continue;
+    const phase = stride(distance, 45);
+    const pose = Math.floor(phase / 2);
+    g.save();
+    g.globalAlpha = Math.min(1, worldX / 80, (bangkok.width - worldX) / 80);
+    g.translate(Math.round(px), feet);
+    g.fillStyle = "#34264188";
+    g.fillRect(-9, -1, 18, 2);
+    if (speed < 0) g.scale(-1, 1);
+    drawPedestrianPose(g, person === 2 ? art["walk-extra"] : art.walk, 3, person === 1 ? 1 : 0,
+      pose, 45, beijingAnchors[person][pose], phase);
+    g.restore();
+  }
 
   const trafficWidth = 1920;
   const lanes = [
     {
       speed: -39,
-      bottom: 356,
-      height: 37,
+      bottom: 372,
+      height: 34,
       tuk: "tuk-red" as const,
       start: 1210,
     },
