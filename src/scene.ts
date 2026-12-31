@@ -129,7 +129,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false, chinatown = false) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false, chinatown = false, carTime = 0) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -400,7 +400,7 @@ export function createScene(
       if (life) passingCar = drawCityLife(g, life, cityTime, left, W, light);
     } else if (patriki && life) {
       drawPatriki(g, life["patriki-people"], life["patriki-walk"], cityTime, left, W);
-      drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light);
+      drawPatrikiTraffic(g, life.luxury, life["patriki-cars"], cityTime, left, W, width, light, carTime);
     } else if (!winter && !chinatown) {
       for (const p of c.trees) {
         light(p, 397, 76, 12, "#160c28e0");
@@ -630,7 +630,6 @@ export function createScene(
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
       companionX: toScreen(companionX ?? x),
-      patrikiBarX: toScreen(414 + left - Math.round(left * 0.91)),
       cardX: toScreen(width - 38),
       letterX: toScreen(finale.letter),
       treeX: toScreen(finale.tree),

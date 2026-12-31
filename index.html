@@ -22,6 +22,7 @@
         <button autofocus>Начать игру</button>
         <button id="cover-restart" hidden>Начать заново</button>
       </div>
+      <button id="cover-sound" aria-label="Звук" aria-pressed="true">🔊</button>
     </dialog>
     <canvas
       aria-label="Прогулка по набережной. Стрелки или A и D для ходьбы, E у открытки."
@@ -60,7 +61,14 @@
     </section>
     <dialog id="booking-phone" aria-label="Телефон героини">
       <div class="phone-body">
-        <div class="phone-title">Бронирование <button id="booking-close" type="button" autofocus>Закрыть</button></div>
+        <div id="directions" hidden>
+          <div class="phone-title">Куда дальше?</div>
+          <button type="button">Остаться в Москве</button>
+          <button type="button">Вернуться на Пхукет</button>
+          <button type="button">Полететь в Бангкок</button>
+        </div>
+        <button id="direction-reply" type="button" hidden></button>
+        <div id="ticket-title" class="phone-title">Бронирование <button id="booking-close" type="button" autofocus>Закрыть</button></div>
         <article class="boarding-pass" aria-label="Электронный билет">
           <p class="booking-status">✓ Booking confirmed</p>
           <div class="booking-route">
@@ -152,7 +160,7 @@
       </div>
     </dialog>
     <button id="walk-on" hidden>Идти дальше →</button>
-    <button id="patriki-bar" hidden>У бара</button>
+
     <button id="action" aria-label="Открыть открытку" hidden><img alt="" /><span hidden>2027…</span></button>
     <dialog id="journey" aria-labelledby="question">
       <button id="wheel-close" aria-label="Закрыть">×</button>
@@ -221,7 +229,7 @@
       <div class="bar-foot"><img class="firefly-card" alt="Открытка Бангкока" hidden /><div class="bar-caption" aria-live="polite" tabindex="0"></div><button id="toast" hidden>Поднять бокал 🥂</button></div>
     </dialog>
     <dialog id="god-bar" aria-label="G.O.D. — Genius on Drugs">
-      <div class="god-stage"><canvas width="384" height="256" aria-label="Даша и Сергей за стойкой G.O.D."></canvas></div>
+      <div class="god-stage"><canvas width="1152" height="768" aria-label="Даша и Сергей за стойкой G.O.D."></canvas></div>
       <header class="god-heading"><strong>G.O.D.</strong><small>Genius on Drugs</small></header>
       <button class="god-sound" aria-label="Звук"></button>
       <div class="god-panel"><div class="god-dialogue" aria-live="polite"><strong></strong><p></p></div><div class="god-actions"></div></div>

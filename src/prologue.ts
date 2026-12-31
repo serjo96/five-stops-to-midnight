@@ -1,4 +1,4 @@
-import { startSurf } from "./wheel-sound";
+import { prologueMusic, startIntro, startSurf } from "./wheel-sound";
 
 const chapters = [
   {
@@ -14,9 +14,10 @@ const chapters = [
     date: "Февраль 2026",
     place: "Пхукет, Таиланд",
     lines: [
-      "Неплохо. Красиво, конечно. Но скучновато",
-      "Мне нужен мегаполис. Большой, живой город",
-      "И кажется, я знаю какой",
+      "Море, пальмы, пляж. Всё как положено",
+      "Но, блин, мне не хватает ощущения большого города",
+      "Хочу небоскрёбы, хорошие рестораны и какую-нибудь движуху",
+      "Ладно, сначала на недельку домой. А потом посмотрим",
     ],
   },
   { date: "Март 2026", place: "Москва", lines: [] },
@@ -28,9 +29,9 @@ const fadeDuration = 650;
 const pause = 500;
 
 export const introLines = [
-  "Как же я люблю Москву",
-  "Совсем недавно вернулась с Пхукета",
-  "Неделя дома. Куда бы теперь?",
+  "Ну куда же без Патриков",
+  "Интересно, за время моего отсутствия здесь успело открыться что-нибудь новое?",
+  "Вот теперь чувствуется цивилизация",
 ];
 
 const canvas = document.createElement("canvas");
@@ -293,6 +294,7 @@ export function playPrologue() {
   let stopSurf: (() => void) | undefined;
   return new Promise<void>((resolve) => {
     function finish() {
+      prologueMusic();
       cancelAnimationFrame(frame);
       stopSurf?.();
       dialog.close();
@@ -318,11 +320,17 @@ export function playPrologue() {
       finish();
     };
     dialog.showModal();
+    prologueMusic("january");
     function render(now: number) {
       if (end && now >= end) {
         stopSurf?.();
         stopSurf = undefined;
         index++;
+        if (index === 1) prologueMusic("phuket");
+        if (index === 2) {
+          prologueMusic();
+          startIntro(0.28);
+        }
         start = now;
         lineIndex = 0;
         lineUntil = now + titleDuration;

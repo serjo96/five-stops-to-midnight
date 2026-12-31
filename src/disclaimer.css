@@ -1,0 +1,125 @@
+#disclaimer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #070810;
+  color: #f5f0e7;
+  text-align: center;
+  outline: none;
+  padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+#disclaimer, #disclaimer * { touch-action: pan-y; }
+#disclaimer .notice {
+  width: min(100%, 44rem);
+  margin: auto;
+  font-size: clamp(15px, 2.2vw, 18px);
+  overflow-wrap: anywhere;
+}
+#disclaimer small {
+  font: 10px/1.6 "Press Start 2P";
+  color: #aaa9bd;
+  animation: reveal .4s .2s both;
+}
+#disclaimer h1 {
+  color: #ffda90;
+  font-size: clamp(17px, 5vw, 36px);
+  margin: 1.1em 0;
+  animation: reveal .4s both;
+}
+#disclaimer p {
+  font-size: inherit;
+  margin: 1em 0;
+  line-height: 1.55;
+  animation: reveal .45s .45s both;
+}
+#disclaimer p:nth-of-type(2) { animation-delay: 1s; }
+#disclaimer p:nth-of-type(3) { animation-delay: 1.65s; }
+#disclaimer p:last-of-type {
+  animation-delay: 2.65s;
+  color: #ffda90;
+}
+#disclaimer button {
+  font: clamp(10px, 2.8vw, 13px)/1.7 "Press Start 2P";
+  max-width: 100%;
+  border: 1px solid #e9bd70;
+  color: #ffda90;
+  background: #171421;
+  border-radius: 0;
+  box-shadow: 0 3px #493822;
+  padding: 14px 16px;
+  margin-top: .8em;
+  transition: transform .15s, background .15s;
+  animation: reveal .45s 3.1s both;
+}
+#disclaimer button:is(:hover, :focus-visible) {
+  background: #342a38;
+  transform: translateY(-2px);
+}
+#disclaimer button:active { transform: translateY(2px); }
+@keyframes reveal {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+#disclaimer p span { position: relative; }
+#disclaimer .magic {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  pointer-events: none;
+}
+#disclaimer .magic i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #ffe6ac;
+  color: #ff91c8;
+  animation: flutter 1.8s 1.2s both;
+}
+#disclaimer i::before, #disclaimer i::after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  box-shadow: 2px -2px, 4px -4px, 6px -4px, 4px -2px, 6px -2px,
+    2px 0, 4px 0, 6px 0, 2px 2px, 4px 2px, 2px 4px, 4px 4px;
+  animation: wings .19s infinite alternate;
+}
+#disclaimer i::after { scale: -1 1; }
+#disclaimer i:nth-child(2) { color: #8beeff; animation-delay: 1.35s; --drift: -52px; }
+#disclaimer i:nth-child(3) { color: #c4a1ff; animation-delay: 1.5s; --drift: 8px; }
+@keyframes wings { to { transform: scaleX(.45); } }
+@keyframes flutter {
+  0%, 100% { opacity: 0; }
+  15%, 75% { opacity: 1; }
+  50% { transform: translate(calc(var(--drift, 54px) * .6), -38px) rotate(18deg); }
+  100% { transform: translate(var(--drift, 54px), -85px) rotate(-15deg); }
+}
+#disclaimer h1::before, #disclaimer h1::after, #disclaimer b {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 -2px, 0 -4px, 0 2px, 0 4px, -2px 0, 2px 0;
+  vertical-align: middle;
+  margin: 0 .65em;
+}
+#disclaimer b {
+  position: absolute;
+  color: #ffda90;
+  animation: sparkle .65s 1.3s 2 both;
+}
+#disclaimer b:nth-of-type(2) { left: -42px; top: -22px; animation-delay: 1.6s; }
+#disclaimer b:nth-of-type(3) { left: 25px; top: -36px; animation-delay: 1.9s; }
+@keyframes sparkle {
+  0%, 100% { opacity: 0; scale: .4; }
+  50% { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #disclaimer * { animation: none !important; }
+  #disclaimer .magic { display: none; }
+}

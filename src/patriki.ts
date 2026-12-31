@@ -35,8 +35,13 @@ const cars = [
   { classic: false, frame: 1, width: 160, offset: 425, lamp: [424, 94] },
   { classic: true, frame: 1, width: 140, offset: 757, lamp: [431, 133] },
   { classic: false, frame: 0, width: 172, offset: 1040, lamp: [438, 93] },
-  { classic: false, frame: 2, width: 143, offset: 1360, lamp: [428, 92] },
+
 ];
+
+const sportsCar = { classic: false, frame: 2, width: 143, lamp: [428, 92] };
+export const carStop = 610;
+const carSpeed = 125;
+export const passDuration = 1.4;
 
 export function drawPatrikiTraffic(
   g: CanvasRenderingContext2D,
@@ -47,11 +52,24 @@ export function drawPatrikiTraffic(
   width: number,
   streetWidth: number,
   light: (x: number, y: number, w: number, h: number, color: string) => void,
+  carTime: number,
 ) {
-  const distance = time * 82;
+  const sportsX = carStop + (carTime - passDuration) * carSpeed;
+  const passing = carTime > 0 && sportsX < streetWidth + sportsCar.width;
   for (const car of cars) {
+    const distance = time * 82;
     const x = (distance + car.offset) % (streetWidth + 420) - 150;
-    if (x < left - 155 || x > left + width + 95) continue;
+    const gap = Math.abs(x - sportsX) - (car.width + sportsCar.width) / 2;
+    if (passing && gap <= 0) continue;
+    g.save();
+    if (passing) g.globalAlpha = Math.min(1, gap / 80);
+    drawCar(car, x, distance);
+    g.restore();
+  }
+  if (passing) drawCar(sportsCar, sportsX, carTime * carSpeed);
+
+  function drawCar(car: typeof sportsCar, x: number, distance: number) {
+    if (x < left - 155 || x > left + width + 95) return;
     const sheet = car.classic ? classics : luxury;
     const scale = car.width / 480;
     const baseline = car.classic ? 205 : 165;

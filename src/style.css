@@ -1189,6 +1189,16 @@ body.agent { background: #070811; }
   border-color: #ffe5aa;
   box-shadow: 0 4px #613848, 0 0 0 4px #15122e;
 }
+#cover #cover-sound {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font: 20px sans-serif;
+}
 #cover button:is(:hover, :focus-visible) {
   background: #492747;
   box-shadow: 0 4px #613848, 0 0 20px #ffb456;
@@ -1379,6 +1389,7 @@ body.agent { background: #070811; }
 #booking-alert {
   position: fixed;
   inset: 39% auto auto 50%;
+  margin: 0;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -1406,6 +1417,12 @@ body.agent { background: #070811; }
   animation: phone-buzz 1.9s ease-in-out infinite;
 }
 #booking-alert strong { display: block; color: #ffe2aa; }
+@media (pointer: fine) and (min-width: 721px) {
+  #booking-alert {
+    top: 55%;
+    transform: translate(-50%, -50%);
+  }
+}
 @keyframes phone-buzz {
   0%, 23%, 100% { transform: rotate(0); }
   4%, 12% { transform: translateX(-2px) rotate(-12deg); }
@@ -1467,14 +1484,21 @@ body.agent { background: #070811; }
   justify-content: space-between;
   padding-top: 10px;
 }
-#patriki-bar {
-  position: fixed;
-  top: 70%;
-  transform: translate(-50%, -50%);
-  border-color: #f4c17e;
-  white-space: nowrap;
-  font-size: 13px;
-  padding: 6px 10px;
+#directions {
+  display: grid;
+  gap: 12px;
+}
+#directions button, #direction-reply {
+  min-height: 44px;
+  padding: 10px;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+}
+#direction-reply {
+  margin: auto 0;
+  background: #fff0d1;
+  color: #34223c;
 }
 
 #vaso-entry {

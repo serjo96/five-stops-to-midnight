@@ -78,6 +78,7 @@ export function prepareSound() {
     master.connect(context.destination);
   }
   void context.resume().catch(() => {});
+  if (prologueTrack?.paused) void prologueTrack.play().catch(() => {});
 }
 
 export function playSound(effect: Effect, volume = 1, speed = 1) {
@@ -234,11 +235,32 @@ export function stopBeijing() {
   beijing?.pause();
 }
 
-export function startIntro() {
+let prologueTrack: HTMLAudioElement | undefined;
+export function prologueMusic(scene?: "january" | "phuket" | "cover") {
+  const previous = prologueTrack;
+  if (previous) {
+    const gain = trackGains.get(previous);
+    if (gain && context) gain.gain.setTargetAtTime(0, context.currentTime, 0.15);
+    window.setTimeout(() => previous.pause(), 850);
+  }
+  prologueTrack = undefined;
+  if (!scene || muted) return;
+  if (intro && context) trackGains.get(intro)?.gain.setTargetAtTime(0, context.currentTime, 0.15);
+  const track = music(scene, 0);
+  prologueTrack = track;
+  if (context) trackGains.get(track)?.gain.setTargetAtTime(scene === "phuket" ? 0.21 : 0.32, context.currentTime, 0.35);
+  void track.play().catch(() => {});
+}
+
+export function startIntro(volume = 0.48) {
   if (muted) return;
   prepareSound();
   if (!intro) {
-    intro = music("moscow-intro", 0.48);
+    intro = music("moscow-intro", 0);
+  }
+  const gain = trackGains.get(intro);
+  if (gain && context) {
+    gain.gain.setTargetAtTime(volume, context.currentTime, 0.35);
   }
   if (intro.paused) void intro.play().catch(() => {});
 }

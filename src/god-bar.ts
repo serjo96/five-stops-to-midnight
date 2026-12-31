@@ -1,4 +1,3 @@
-import { drawSeatedGuest } from "./vaso";
 import { playSound } from "./wheel-sound";
 
 const cocktails = [
@@ -38,18 +37,18 @@ const introduction: Line[] = [
   ["Даша", "Интересно. Давайте попробуем"],
 ];
 const dilemma: Line[] = [
-  ["Даша", "Блин. А как же кошер?"],
+  ["Даша", "Блин, а он же некошерный!"],
   ["Сергей", "Если что, я готов взять эту моральную дилемму на себя"],
 ];
 const reactions: Line[][] = [
   [
     [
       "Даша",
-      "Блядь, ну почему я всегда так делаю? У меня только что был выбор между кошером и ебучим ежом",
+      "Блядь, ну почему я всегда так делаю? У меня только что был выбор между кашрутом и ебучим ежом!",
     ],
     [
       "Даша",
-      "И я в итоге нарушаю кошер, чтобы не обидеть повара. Это же дичь!",
+      "И я в итоге съела этого ежа, чтобы не обидеть повара. Это же дичь!",
     ],
     ["Сергей", "Следующего ежа давай мне, мы справимся"],
   ],
@@ -73,31 +72,19 @@ export async function playGodBar(
   room: HTMLDialogElement,
   reveal: () => Promise<void>,
 ) {
-  const [interior, palm, guests, staff] = await Promise.all(
-    ["god-room", "god-palm", "vaso-guests", "vaso-staff"].map(async (file) => {
-      const img = new Image();
-      img.src = "./art/" + file + ".webp";
-      await img.decode();
-      return img;
-    }),
+  const [interior, palm, dasha, sergey, bartender] = await Promise.all(
+    ["god-room", "god-palm", "god-dasha", "god-sergey", "god-bartender"].map(
+      async (file) => {
+        const img = new Image();
+        img.src = "./art/" + file + ".webp";
+        await img.decode();
+        return img;
+      },
+    ),
   );
-  // Keep the silhouettes solid against the illuminated counter.
-  for (const sprite of [guests, staff]) {
-    const layer = document.createElement("canvas");
-    layer.width = sprite.width;
-    layer.height = sprite.height;
-    const ctx = layer.getContext("2d")!;
-    ctx.drawImage(sprite, 0, 0);
-    const pixels = ctx.getImageData(0, 0, layer.width, layer.height);
-    for (let i = 3; i < pixels.data.length; i += 4) {
-      pixels.data[i] = pixels.data[i] >= 128 ? 255 : 0;
-    }
-    ctx.putImageData(pixels, 0, 0);
-    sprite.src = layer.toDataURL();
-    await sprite.decode();
-  }
   const canvas = room.querySelector("canvas")!;
   const g = canvas.getContext("2d")!;
+  g.setTransform(3, 0, 0, 3, 0, 0);
   const name = room.querySelector(".god-dialogue strong")!;
   const words = room.querySelector(".god-dialogue p")!;
   const actions = room.querySelector<HTMLElement>(".god-actions")!;
@@ -105,7 +92,6 @@ export async function playGodBar(
   let closeup = false,
     served = false,
     olive = true,
-    sips = 0,
     approach = 0;
   let raised = -1,
     handoff = false,
@@ -118,23 +104,8 @@ export async function playGodBar(
     g.drawImage(closeup ? palm : interior, 0, 0, 384, 256);
     if (!closeup) {
       const progress = approach ? Math.min(1, (now - approach) / 800) : 0;
-      const sw = staff.width / 4,
-        sh = staff.height / 3;
-      g.save();
-      g.shadowColor = "#160b0b";
-      g.shadowBlur = 3;
-      g.drawImage(
-        staff,
-        progress > 0.7 ? sw : 0,
-        0,
-        sw,
-        sh,
-        191 - progress * 54,
-        99,
-        62,
-        64,
-      );
-      g.restore();
+      const bartenderX = Math.round(248 - progress * 88);
+      g.drawImage(bartender, bartenderX - 31, 80, 62, 78);
       // Occlude the bartender below the back edge of the counter.
       const cut = (interior.height * 157) / 256;
       g.drawImage(
@@ -148,46 +119,31 @@ export async function playGodBar(
         384,
         99,
       );
-      if (served) {
-        for (const x of [163, 205]) {
-          g.fillStyle = "#efe3c6";
-          g.fillRect(x, 147, 12, 1);
-          for (let i = 0; i < 5; i++) {
-            g.fillStyle = i < sips * 2 ? "#ac8d78" : "#dfbb81";
-            g.fillRect(x + i + 1, 148 + i, 10 - i * 2, 1);
-          }
-          g.fillStyle = "#e4ccb0";
-          g.fillRect(x + 5, 153, 2, 6);
-          g.fillRect(x + 2, 159, 8, 1);
-        }
-        if (olive) {
-          g.fillStyle = "#ac8660";
-          g.fillRect(183, 157, 11, 1);
-          g.fillStyle = "#809040";
-          g.fillRect(186, 155, 5, 4);
-        }
+      if (served && olive) {
+        g.fillStyle = "#ac8660";
+        g.fillRect(183, 157, 11, 1);
+        g.fillStyle = "#809040";
+        g.fillRect(186, 155, 5, 4);
       }
       const motion = Math.min(1, (now - gesture) / 680);
-      for (const [i, x] of [150, 222].entries()) {
+      // The hips sit 69 units below the sprite top, on the stool rims at y=181.
+      for (const [i, guest] of [dasha, sergey].entries()) {
+        const width = (guest.width * 96) / guest.height;
+        const seat = i === 0 ? 158 : 201;
+        const settle = still ? 0 : Math.max(0, 1 - time / 0.7) * 9;
+        const lean =
+          raised === i && motion < 1 ? Math.sin(motion * Math.PI) : 0;
         g.save();
-        g.translate(x, 196 - (still ? 0 : Math.max(0, 1 - time / 0.7) * 12));
-        g.scale(i ? -0.8 : 0.8, 0.8);
-        g.shadowColor = "#160b0b";
-        g.shadowBlur = 3;
-        drawSeatedGuest(
-          g,
-          guests,
-          i,
-          raised === i && motion < 1,
-          still ? 0 : Math.sin(time * 2 + i) * 0.035,
-        );
+        g.translate(seat, 181 - settle);
+        g.rotate((i ? -1 : 1) * lean * 0.1);
+        g.drawImage(guest, -width / 2, -69, width, 96);
         g.restore();
       }
       if (handoff && motion < 1) {
         g.fillStyle = "#f19b38";
         g.fillRect(
-          157 + Math.round(56 * motion),
-          162 - Math.round(10 * Math.sin(motion * Math.PI)),
+          168 + Math.round(20 * motion),
+          165 - Math.round(10 * Math.sin(motion * Math.PI)),
           6,
           3,
         );
@@ -303,14 +259,13 @@ export async function playGodBar(
       gesture = performance.now();
       if (i === 1) olive = false;
       else {
-        sips++;
         playSound("glass", 0.28);
       }
       await pause(680);
     }
     say([
       "Сергей",
-      "Ну что, готова к следующему заведению? Там хотя бы не придётся нарушать кошер",
+      "Ну что, готова к следующему заведению? Там хотя бы не придётся нарушать кашрут.",
     ]);
     await choose(["Выйти в Chinatown"]);
   } finally {
