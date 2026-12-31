@@ -582,7 +582,8 @@ async function run() {
     else offline.hidden = phone.hidden = true;
   };
 
-  function finishTour(collectCard: () => void) {
+  let farewellComplete = false;
+  function finishTour() {
     waitingAt = undefined;
     secondGuide = false;
     speak(farewell, () => {
@@ -590,7 +591,9 @@ async function run() {
       farewellPause = window.setTimeout(() => {
         farewellPause = 0;
         quietPyongyang(false);
-        speak([returnQuestion, returnAnswer(issue.picked)], collectCard);
+        speak([returnQuestion, returnAnswer(issue.picked)], () => {
+          farewellComplete = true;
+        });
       }, 1300);
     });
   }
@@ -599,7 +602,6 @@ async function run() {
     tourActions.hidden = true;
     tourLines = [...lines];
     onTourEnd = done;
-    action.hidden = true;
     for (const marker of markers) marker.hidden = true;
   }
   speech.onclick = () => {
@@ -632,7 +634,7 @@ async function run() {
   document.addEventListener("click", (event) => {
     if (traveling || phoneApproach) return;
     if (route[index].id === "beijing" && beijingWalk.phrase && event.target instanceof Element &&
-      !event.target.closest("dialog, header, #boutique, [data-point], #midnight")) {
+      !event.target.closest("dialog, header, #boutique, [data-point], #midnight, #action")) {
       speech.click();
       return;
     }
@@ -797,6 +799,7 @@ async function run() {
     waitingAt = undefined;
     secondGuide = false;
     tourActions.hidden = offline.hidden = true;
+    farewellComplete = false;
     clearTimeout(farewellPause);
     if (farewellPause) quietPyongyang(false);
     farewellPause = 0;
@@ -899,7 +902,6 @@ async function run() {
     steps = 0;
     face = 1;
     action.hidden = true;
-    action.removeAttribute("disabled");
     get<HTMLImageElement>("#action img").src = "./art/" + (home ? city : destination).art.card;
     document.body.dataset.city = city.id;
     get("h1").textContent = city.name;
@@ -913,8 +915,12 @@ async function run() {
       speech.title = "Следующая реплика";
     }
     action.onclick = () => {
-      if (riverside) {
-        if (!tourLines.length && !farewellPause) finishTour(collectCard);
+      if (!home && (tourLines.length || (beijing && beijingWalk.phrase) || !speech.hidden)) {
+        speech.click();
+        return;
+      }
+      if (riverside && !farewellComplete) {
+        if (!farewellPause) finishTour();
         return;
       }
       collectCard();
@@ -980,7 +986,8 @@ async function run() {
     const wasAgent = agent.active;
     agent.update(now);
     if (wasAgent && !agent.active) unlockOutfit("tuxedo");
-    const paused = !offline.hidden || Boolean(farewellPause) || videoCall.open || issue.open || agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
+    const modalOpen = !offline.hidden || videoCall.open || issue.open || agent.active || gallery.open || cafeMenu.open || beijingWalk.open || traveling || room.open || journey.open || letter.open || bar.open || dialog.open || booking.open;
+    const paused = modalOpen || Boolean(farewellPause);
     if (paused) approachingPoster = false;
     const patriki = index === 0 && !finished;
     if (aside && now >= asideUntil) {
@@ -1243,8 +1250,13 @@ async function run() {
     const atEnd = x >= end - 36;
     const cardRight = innerWidth - cardMargin;
     const keepCardVisible = afterShopping || atEnd;
-    action.hidden = (touring && (paused || Boolean(tourLines.length))) || (inBeijing && (paused || (!afterShopping && !beijingWalk.ready))) || (inBangkok && (evening < 2 || arrival.active || paused || tourLines.length > 0)) || (stage > 0 && x < end) || (!keepCardVisible && pos.cardX > cardRight);
-    action.toggleAttribute("disabled", afterShopping && !beijingWalk.ready);
+    action.hidden = (touring && modalOpen) ||
+      (inBeijing && (paused || (!afterShopping && !atEnd && !beijingWalk.ready))) ||
+      (inBangkok && (evening < 2 || arrival.active || paused)) ||
+      (stage > 0 && x < end) || (!keepCardVisible && pos.cardX > cardRight);
+    if (!finished || index !== 0) {
+      action.setAttribute("aria-label", !speech.hidden ? "Пропустить реплику" : "Открыть открытку");
+    }
     action.style.left = (keepCardVisible ? Math.min(pos.cardX, cardRight) : pos.cardX) + "px";
     requestAnimationFrame(tick);
   }
