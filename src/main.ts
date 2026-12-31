@@ -1,5 +1,5 @@
 import { playGodBar } from "./god-bar";
-import { godEntrance, chinatownWelcome, restaurantArrival, fireflyFarewell, playRestaurant, restaurant } from "./chinatown";
+import { godArrival, godEntrance, chinatownWelcome, restaurantArrival, fireflyFarewell, playRestaurant, restaurant } from "./chinatown";
 import { createMagazine, magazine } from "./korea";
 import { createVideoCall, positionCharms } from "./finale";
 import { welcome, farewell, stops, visitStop, smokeBreak, secondGuideThought, kitchenLines, phoneLines, returnQuestion, returnAnswer } from "./pyongyang";
@@ -522,8 +522,11 @@ async function run() {
     await fadeTo(false);
     traveling = false;
   });
-  door.onclick = async () => {
-    if (traveling || door.hidden) return;
+  door.onclick = () => {
+    if (!door.hidden) void enterVenue();
+  };
+  async function enterVenue() {
+    if (traveling) return;
     traveling = true;
     release();
     if (evening >= 3) {
@@ -597,7 +600,7 @@ async function run() {
     traveling = false;
     room.inert = false;
     room.focus();
-  };
+  }
   table.onclick = coffee.onclick = () => {
     release();
     cafe.interact();
@@ -1225,6 +1228,9 @@ async function run() {
     }
     if (chinatown) {
       companionX = x + face * 52;
+      if (!visitedGod && !paused && !tourLines.length && x >= godEntrance.x) {
+        speak(godArrival, enterVenue);
+      }
       if (visitedGod && !paused && !greetedAtRestaurant && companionX >= restaurant.x - 90) {
         greetedAtRestaurant = true;
         speak(restaurantArrival);
@@ -1352,7 +1358,7 @@ async function run() {
     });
     if (!speech.hidden) {
       const margin = speech.offsetWidth / 2 + 8;
-      const speakerX = inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX :
+      const speakerX = chinatown && tourLines[0] === godArrival.at(-1) ? pos.heroX : inBangkok && companionX !== undefined ? pos.companionX : inVienna && cafe.seated ? pos.tableX :
         touring && tourLines[0]?.startsWith("Гид:") ? pos.guideX : pos.heroX;
       let center = Math.max(margin, Math.min(innerWidth - margin, speakerX));
       if (inBeijing && beijingWalk.near) {
@@ -1368,7 +1374,7 @@ async function run() {
     const venue = chinatown ? (visitedGod ? restaurant : godEntrance) : hotel;
     const entryX = chinatown && !visitedGod ? pos.heroX + (venue.x - x) * pos.scale : pos.hotelX;
     const entryWidth = chinatown && !visitedGod ? godEntrance.width * pos.scale : pos.hotelWidth;
-    const outOfReach = chinatown && (visitedGod ? !greetedAtRestaurant || Math.abs((companionX ?? x) - venue.x) > 115 : Math.abs(x - venue.x) > 95);
+    const outOfReach = chinatown && (visitedGod ? !greetedAtRestaurant || Math.abs((companionX ?? x) - venue.x) > 115 : true);
     door.hidden = !inBangkok || outOfReach || paused || tourLines.length > 0 || arrival.active || entryX + entryWidth / 2 < 0 || entryX - entryWidth / 2 > innerWidth;
     door.style.left = entryX + "px";
     door.style.top = ((venue.bottom - venue.height) / 450 * 100) + "%";

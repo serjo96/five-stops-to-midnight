@@ -3,7 +3,7 @@ import { playSound } from "./wheel-sound";
 
 const cocktails = [
   {
-    label: "С морским ежом",
+    label: "Мартини с морским ежом",
     name: "Uni Martini",
     art: "uni",
     bite: "Морской ёж и копчёная оливка",
@@ -26,7 +26,7 @@ const concept =
   "У нас немного необычная концепция. Каждый коктейль сопровождается специальной закуской, которая раскрывает его вкус";
 type Line = readonly [string, string];
 const introduction: Line[] = [
-  ["Бармен", "Для Uni Martini у нас есть целый ритуал"],
+  ["Бармен", "У нас есть целый ритуал для мартини с морским ежом."],
   [
     "Бармен",
     "Прежде чем попробовать коктейль, вам обязательно нужно съесть морского ежа",
@@ -258,8 +258,8 @@ export async function playGodBar(
       say([
         "Бармен",
         recommended
-          ? "Попробуйте Uni Martini. К нему мы подаём морского ежа и копчёную оливку."
-          : cocktail.name + " · " + cocktail.bite,
+          ? "Попробуйте мартини с морским ежом. Сначала ёж, потом глоток мартини и копчёная оливка."
+          : cocktail.label + " · " + cocktail.bite,
       ]);
       if (
         cocktail === cocktails[0] &&

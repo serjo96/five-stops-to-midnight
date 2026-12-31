@@ -11,6 +11,12 @@ export const chinatownWelcome = [
   "…один из самых атмосферных баров города.",
   "И, конечно, роскошные места для роскошных людей.",
 ];
+export const godArrival = [
+  "А вот мы и пришли к нашей первой точке.",
+  "Я думаю, этот бар мог бы быть для тебя баром для аперитива.",
+  "Думаю, этот барчик тебе очень понравился бы.",
+  "Ну, давай посмотрим. Проверим!",
+];
 export const restaurantArrival = [
   "Вот мы и пришли. Поднимемся?",
 ];
@@ -63,20 +69,16 @@ export function drawChinatown(
   for (const [i, origin] of [
     20, 88, 165, 250, 379, 495, 690, 925, 1215,
   ].entries()) {
-    const travel = time * (i % 2 ? -12 : 12);
-    const x = origin + (((travel % 110) + 110) % 110) - left;
+    const travel = time * (10 + i % 4) + i * 37;
+    const progress = travel % 220;
+    const x = origin + Math.min(progress, 220 - progress) - left;
     if (x < -30 || x > width + 30) continue;
     const phase = stride(travel, 42);
     const row = i % 2;
     const pose = Math.floor(phase / 2);
     g.save();
     g.translate(x, 352 + (i % 3));
-    g.globalAlpha = Math.min(
-      1,
-      (x + left - origin) / 12,
-      (origin + 110 - left - x) / 12,
-    );
-    if (i % 2) g.scale(-1, 1);
+    if (progress > 110) g.scale(-1, 1);
     drawPedestrianPose(
       g,
       art.walk,
@@ -89,16 +91,18 @@ export function drawChinatown(
     );
     g.restore();
   }
-  // Opposing lanes thin out before the side streets.
+  // Wrap traffic only once the entire vehicle has cleared the street.
   for (const side of [-1, 1]) {
     const travel = time * side * 52;
-    for (let i = 0; i < 5; i++) {
-      const x = ((((travel + i * 210 + 105 * side) % 1050) + 1050) % 1050) - 90;
+    for (let i = 0; i < 7; i++) {
+      const span = 1680 + 100;
+      const x = (travel + i * span / 7 + 105 * side) % span;
+      const screenX = (x + span) % span - 50 - left;
+      if (screenX < -40 || screenX > width + 40) continue;
       const y = side === 1 ? 391 : 367;
       g.save();
-      g.translate(x - left, y);
+      g.translate(screenX, y);
       g.scale(side, 1);
-      g.globalAlpha = Math.min(1, (960 - x) / 230);
       if (i === 0 || i === 3) {
         g.drawImage(
           side === 1 ? art["tuk-blue"] : art["tuk-red"],
