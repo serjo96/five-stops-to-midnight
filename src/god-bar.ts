@@ -5,18 +5,21 @@ const cocktails = [
     label: "Мартини с морским ежом",
     name: "Uni Martini",
     art: "uni",
+    flavor: "Крепкий, солоноватый",
     bite: "Морской ёж и копчёная оливка",
   },
   {
     label: "С апельсином",
     name: "Citrus Highball",
     art: "citrus",
+    flavor: "Лёгкий, цитрусовый",
     bite: "Цукат из апельсиновой цедры",
   },
   {
     label: "С цветами",
     name: "Hibiscus Sour",
     art: "flower",
+    flavor: "Цветочный, с кислинкой",
     bite: "Рисовый крекер с гибискусом",
   },
 ];
@@ -73,9 +76,9 @@ const afterTasting: Line[] = [
   ],
   [
     "Сергей",
-    "Слушай, а ведь из всего этого ритуала тебе больше всего понравилась оливка.",
+    "Ну что, в следующий раз ты выбираешь бар?",
   ],
-  ["Даша", "Да! И её даже на ладонь класть не пришлось."],
+  ["Даша", "Нет, ты. Мне теперь интересно, куда ты меня ещё заведёшь."],
 ];
 const pause = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -84,8 +87,8 @@ export async function playGodBar(
   room: HTMLDialogElement,
   reveal: () => Promise<void>,
 ) {
-  const [interior, palm, dasha, sergey, bartender] = await Promise.all(
-    ["god-room", "god-palm", "god-dasha", "god-sergey", "god-bartender"].map(
+  const [interior, palm] = await Promise.all(
+    ["god-counter", "god-palm"].map(
       async (file) => {
         const img = new Image();
         img.src = "./art/" + file + ".webp";
@@ -101,82 +104,28 @@ export async function playGodBar(
   const words = room.querySelector(".god-dialogue p")!;
   const actions = room.querySelector<HTMLElement>(".god-actions")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let closeup = false,
-    served = false,
-    olive = true,
-    approach = 0;
-  let speakingSince = 0;
-  let raised = -1,
-    handoff = false,
-    gesture = 0;
-  const began = performance.now();
+  let closeup = false;
+  let gesture = 0;
+  let tastingStep = -1;
   let animation = 0;
   function draw(now: number) {
-    const time = (now - began) / 1000;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(closeup ? palm : interior, 0, 0, 384, 256);
-    if (!closeup) {
-      const progress = approach ? Math.min(1, (now - approach) / 800) : 0;
-      const bartenderX = Math.round(260 - progress * 81);
-      const bartenderWidth = (66 * bartender.width) / bartender.height;
-      g.drawImage(
-        bartender,
-        bartenderX - bartenderWidth / 2,
-        93,
-        bartenderWidth,
-        66,
-      );
-      // Occlude the bartender below the back edge of the counter.
-      const cut = (interior.height * 157) / 256;
-      g.drawImage(
-        interior,
-        0,
-        cut,
-        interior.width,
-        interior.height - cut,
-        0,
-        157,
-        384,
-        99,
-      );
-      if (served && olive) {
-        g.fillStyle = "#ac8660";
-        g.fillRect(183, 157, 11, 1);
-        g.fillStyle = "#809040";
-        g.fillRect(186, 155, 5, 4);
-      }
-      const motion = Math.min(1, (now - gesture) / 680);
-      // The hips sit 64 units below the sprite top, on the stool rims at y=181.
-      for (const [i, guest] of [dasha, sergey].entries()) {
-        const width = (guest.width * 96) / guest.height;
-        const seat = i === 0 ? 152 : 209;
-        const settle = still ? 0 : Math.max(0, 1 - time / 0.7) * 9;
-        const lean =
-          raised === i && motion < 1 ? Math.sin(motion * Math.PI) : 0;
-        g.save();
-        g.translate(seat, 181 - settle);
-        const speaking = name.textContent === (i === 0 ? "Даша" : "Сергей");
-        const beat = Math.min(1, (now - speakingSince) / 850);
-        const emphasis =
-          !still && speaking ? Math.sin(beat * Math.PI) * 0.025 : 0;
-        g.rotate((i ? -1 : 1) * (lean * 0.1 + emphasis));
-        g.drawImage(guest, -width / 2, -64, width, 96);
-        g.restore();
-      }
-      if (handoff && motion < 1) {
-        g.fillStyle = "#f19b38";
-        g.fillRect(
-          162 + Math.round(31 * motion),
-          168 - Math.round(10 * Math.sin(motion * Math.PI)),
-          6,
-          3,
-        );
-      }
+    const progress = still ? 1 : Math.min(1, (now - gesture) / 680);
+    const motion = Math.sin(progress * Math.PI);
+    if (closeup) {
+      g.drawImage(palm, 0, 0, 384, 256);
+    } else {
+      const zoom = 1 + 0.035 * motion;
+      const focus = tastingStep === 1 ? 310 : 244;
+      g.drawImage(interior, -focus * (zoom - 1), -140 * (zoom - 1), 384 * zoom, 256 * zoom);
     }
-    animation = requestAnimationFrame(draw);
+    if (progress < 1) animation = requestAnimationFrame(draw);
+  }
+  function animateGesture() {
+    cancelAnimationFrame(animation);
+    gesture = performance.now();
+    draw(gesture);
   }
   function say([speaker, text]: Line) {
-    speakingSince = performance.now();
     name.textContent = speaker;
     words.textContent = text;
   }
@@ -190,9 +139,15 @@ export async function playGodBar(
           const img = new Image();
           img.src = "./art/god-" + cocktails[index].art + ".webp";
           img.alt = "";
-          button.append(img);
+          const cocktail = cocktails[index];
+          const description = document.createElement("span");
+          const detail = document.createElement("small");
+          detail.textContent = cocktail.flavor + " · " + cocktail.bite;
+          description.append(label, detail);
+          button.append(img, description);
+        } else {
+          button.append(label);
         }
-        button.append(label);
         button.onclick = () => {
           actions.replaceChildren();
           resolve(index);
@@ -251,10 +206,11 @@ export async function playGodBar(
     }
     await talk(introduction);
     say(["Бармен", "Даша, протяните ладонь."]);
-    approach = performance.now();
+    animateGesture();
     playSound("shaker", 0.5);
     await pause(950);
     closeup = true;
+    draw(performance.now());
     canvas.setAttribute(
       "aria-label",
       "На раскрытой ладони Даши морской ёж. Рядом Uni Martini и копчёная оливка.",
@@ -265,10 +221,7 @@ export async function playGodBar(
     say(["Даша", "Как поступить?"]);
     const choice = await choose(["Съесть морского ежа", "Отдать ежа ухажёру"]);
     closeup = false;
-    served = true;
-    raised = choice;
-    handoff = choice === 1;
-    gesture = performance.now();
+    animateGesture();
     const action = choice
       ? "Даша передаёт ежа Сергею. Он пробует закуску."
       : "Даша подносит ладонь к губам и пробует ежа.";
@@ -279,19 +232,15 @@ export async function playGodBar(
     for (const [i, [hint, label]] of tasting.entries()) {
       say(["Бармен", hint]);
       await choose([label]);
-      handoff = false;
-      raised = 0;
-      gesture = performance.now();
-      if (i === 1) olive = false;
-      else {
-        playSound("glass", 0.28);
-      }
+      tastingStep = i;
+      animateGesture();
+      if (i !== 1) playSound("glass", 0.28);
       await pause(680);
     }
     await talk(afterTasting);
     say([
       "Сергей",
-      "Ну что, готова к следующему заведению? Там хотя бы не придётся нарушать кашрут.",
+      "Тогда пошли. Тут недалеко есть крыша с видом на весь Чайнатаун.",
     ]);
     await choose(["Выйти в Chinatown"]);
   } finally {

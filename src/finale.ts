@@ -27,28 +27,40 @@ export function positionCharms(visible: boolean, treeX: number, scale: number) {
   if (visible) charms.style.transform = `translate(${treeX}px, ${146 * scale}px) scale(${scale})`;
 }
 
-const lines = [
-  "Я хочу сыграть с тобой в игру.",
-  "Давай узнаем, куда ты полетишь в 2027 году.",
-  "Помнишь, мы хотели найти место, где будет хорошо по-другому? Кажется, теперь знаем, с чего начать.",
-];
+import { savedMemories } from "./memories";
 
+const lines = [
+  "Ну что, помнишь наш эксперимент в Бангкоке?",
+  "Интересно, какие места и истории тебе запомнились за это путешествие.",
+  "А теперь моя очередь. Помнишь, я обещал найти место, где тебе будет хорошо?",
+  "Давай начнём с выбора страны.",
+];
+const wheelLine = lines.length - 1;
+const resultLine = lines.length;
 export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElement, openWheel: () => void) {
   const incoming = document.querySelector<HTMLButtonElement>("#incoming")!;
   const phone = document.querySelector<HTMLDialogElement>("#video-call")!;
-  const caller = phone.querySelector("#caller")!;
+  let country = "";
   const speech = phone.querySelector("p")!;
   const next = phone.querySelector("button")!;
   let line = 0;
+  let cards: HTMLElement[] = [];
+  const memory = document.createElement("section");
+  memory.className = "call-memory";
+  speech.after(memory);
   let waiting = false;
   let pending = false;
 
   function showLine() {
-    const revealed = line === 2;
-    phone.classList.toggle("revealed", revealed);
-    caller.textContent = revealed ? "Видеозвонок" : "Неизвестный абонент";
-    speech.textContent = lines[line];
-    next.textContent = ["Дальше", "К колесу", "Завершить звонок"][line];
+    phone.classList.toggle("revealed", line === resultLine);
+    phone.querySelector("#caller")!.textContent = line === resultLine ? "Сергей" : "Неизвестный абонент";
+    memory.hidden = !cards.length;
+    memory.replaceChildren(...cards.slice(0, 1));
+    speech.hidden = !memory.hidden;
+    speech.textContent = line === resultLine
+      ? country + "! Ну что, Даша, готова к новым приключениям?"
+      : lines[line];
+    next.textContent = line === resultLine ? "Завершить звонок" : line === wheelLine ? "К колесу" : "Дальше";
     if (!phone.open) phone.showModal();
   }
 
@@ -57,10 +69,14 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
     showLine();
   };
   next.onclick = () => {
-    if (line === 0) {
-      line++;
+    if (line < wheelLine) {
+      if (cards.length) cards.shift();
+      else {
+        line++;
+        if (line === 2) cards = savedMemories();
+      }
       showLine();
-    } else if (line === 1) {
+    } else if (line === wheelLine) {
       waiting = true;
       phone.close();
       openWheel();
@@ -76,7 +92,7 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
   wheel.onclose = () => {
     if (!waiting) return;
     clearTimeout(returnTimer);
-    if (line === 2) spin.disabled = false;
+    if (line === resultLine) spin.disabled = false;
     waiting = false;
     showLine();
   };
@@ -88,9 +104,10 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
       incoming.hidden = false;
       playSound("phone", 0.72);
     },
-    selected() {
+    selected(destination: string) {
       if (!waiting) return;
-      line = 2;
+      country = destination;
+      line = resultLine;
       spin.disabled = true;
       returnTimer = window.setTimeout(() => wheel.close(), 1800);
     },
@@ -98,6 +115,7 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
       clearTimeout(returnTimer);
       pending = waiting = false;
       line = 0;
+      cards = [];
       incoming.hidden = true;
       phone.close();
     },

@@ -1,7 +1,7 @@
 import { updateVienna, stopVienna, startVienna } from "./vienna";
 import { renderJazz } from "./firefly";
 
-type Effect = "shaker" | "click" | "shipBell" | "bell" | "glass" | "phone";
+type Effect = "rewind" | "shaker" | "click" | "shipBell" | "bell" | "glass" | "phone";
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 let sceneVolume = 1;
@@ -11,7 +11,7 @@ const playing = new Set<AudioBufferSourceNode>();
 
 // Build each effect once, then reuse its samples for every strike.
 function synthesize(audio: AudioContext, effect: Effect) {
-  const duration = { shaker: 0.8, click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
+  const duration = { rewind: 2.8, shaker: 0.8, click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(duration * rate), rate);
   const samples = buffer.getChannelData(0);
@@ -54,6 +54,12 @@ function synthesize(audio: AudioContext, effect: Effect) {
     tone(145, 0.08, 0.13, 0.14);
     tone(880, 0.10, 0.12, 0.25);
     tone(1318, 0.13, 0.12, 0.32);
+  } else if (effect === "rewind") {
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      const envelope = Math.sin(Math.PI * t / duration);
+      samples[i] = envelope * (0.09 * Math.sin(2 * Math.PI * (320 * t + 115 * t * t)) + 0.06 * (Math.random() - 0.5));
+    }
   } else if (effect === "glass") {
     for (const delay of [0, 0.075]) {
       const pitch = delay ? 1720 : 1540;
@@ -478,6 +484,17 @@ export function playVienna(tramX: number, heroX: number, cafes: number[], paused
 let roomTracks: HTMLAudioElement[] = [];
 let partyTrack: HTMLAudioElement | undefined;
 let partying = false;
+
+let godTrack: HTMLAudioElement | undefined;
+export function startGodSound() {
+  if (muted) return;
+  godTrack ??= music("god", 0.35);
+  void godTrack.play().catch(() => {});
+}
+
+export function stopGodSound() {
+  godTrack?.pause();
+}
 
 export function startVasoSound() {
   if (muted) return;

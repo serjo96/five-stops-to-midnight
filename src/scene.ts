@@ -2,7 +2,7 @@ import { drawChinatown, godEntrance, restaurant } from "./chinatown";
 import { freeTable, guestTable, type Cafe } from "./cafe";
 import { outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
-import { drawCityLife, viennaPedestrianX, points, type loadCityLife } from "./city-life";
+import { drawCityLife, points, type loadCityLife } from "./city-life";
 import { magazine } from "./korea";
 import { stops } from "./pyongyang";
 import { playVienna } from "./wheel-sound";
@@ -560,22 +560,19 @@ export function createScene(
     if (bangkok && companionX !== undefined) {
       const feet = chinatown ? 418 - 8 * (1 - Math.abs(lead) / 52) : 420;
       light(companionX, feet + 1, 23, 5, "#171437d9");
-      if (chinatown && (steps || Math.abs(lead) < 52)) {
-        const sheet = bangkok["companion-walk"];
-        const phase = Math.floor((steps + turnSteps) / 10 + 2) % 8;
-        const size = sheet.width / 4;
-        // Align each pose to the planted shoe without stretching the sprite.
-        const sole = [304, 304, 304, 304, 305, 305, 305, 305][phase];
-        const scale = 86 / 297;
-        g.save();
-        g.translate(Math.round(companionX * 2) / 2, Math.round(feet * 2) / 2);
-        g.scale(face, 1);
-        g.drawImage(sheet, phase % 4 * size, Math.floor(phase / 4) * size,
-          size, size, -size * scale / 2, -sole * scale, size * scale, size * scale);
-        g.restore();
-      } else {
-        prop(bangkok.companion, companionX, feet, 86, chinatown ? face < 0 : true);
-      }
+      const sheet = bangkok["companion-walk"];
+      const walking = chinatown && (steps || Math.abs(lead) < 52);
+      const phase = walking ? 1 + Math.floor((steps + turnSteps) / 10) % 7 : 0;
+      const size = sheet.width / 4;
+      // Align each pose to the planted shoe without stretching the sprite.
+      const sole = phase === 0 ? 311 : 307;
+      const scale = 86 / 300;
+      g.save();
+      g.translate(Math.round(companionX * 2) / 2, Math.round(feet * 2) / 2);
+      g.scale(chinatown ? face : -1, 1);
+      g.drawImage(sheet, phase % 4 * size, Math.floor(phase / 4) * size,
+        size, size, -size * scale / 2, -sole * scale, size * scale, size * scale);
+      g.restore();
     }
     if (!cafe.seated) light(x, y + 1, heroWidth * 0.47, 5, "#171437d9");
     g.translate(Math.round(x * 2) / 2, y);
@@ -629,12 +626,8 @@ export function createScene(
         { x: 1050 - ((cityTime * 15) % 1360) - left, y: 358, width: 48, height: 72 },
         { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
-        { name: "Трамвай", x: tramX - left, y: 265 },
         { name: "Витрина галереи", x: 645 - sx, y: 231 },
         { name: poster, x: posterX - sx, y: posterY },
-        { name: "Старый фасад", x: 790 - sx, y: 145 },
-        { name: "Летняя терраса", x: 868 - left, y: 351 },
-        { name: "Прохожая", x: viennaPedestrianX(cityTime) - left, y: 381 },
       ].map(point => ({ ...point, width: 42, height: 42 })) : [];
     return {
       guideX: toScreen(guideX),

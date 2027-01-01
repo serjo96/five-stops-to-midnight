@@ -7,24 +7,27 @@ const chapters = [
     lines: [
       "Что-то скучновато",
       "Надо сделать этот год понасыщеннее",
-      "Интересно, куда меня занесёт?",
+      "Интересно, чем меня удивит этот год?",
     ],
   },
   {
     date: "Февраль 2026",
     place: "Пхукет, Таиланд",
     lines: [
-      "Море, пальмы, пляж. Всё как положено",
-      "Но, блин, мне не хватает ощущения большого города",
-      "Хочу небоскрёбы, хорошие рестораны и какую-нибудь движуху",
-      "Ладно, сначала на недельку домой. А потом посмотрим",
+      "Море, пальмы, тепло. Красота!",
+      "Ну… красиво, конечно",
+      "Господи, как же здесь скучно",
+      "",
+      "Мне нужен мегаполис",
+      "Ну нахер, я сваливаю",
     ],
   },
   { date: "Март 2026", place: "Москва", lines: [] },
 ];
 
 const titleDuration = 3200;
-const readingTime = (line: string) => Math.max(3000, line.length * 100);
+const readingTime = (line: string) =>
+  line ? Math.max(3000, line.length * 100) : 950;
 const fadeDuration = 650;
 const pause = 500;
 
@@ -195,91 +198,28 @@ function moscow(t: number) {
   ctx.restore();
 }
 
-function palm(x: number, y: number, scale: number, t: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, Math.abs(scale));
-  const trunkHeight = Math.round((239 - y) / Math.abs(scale));
-  for (let i = 0; i < trunkHeight; i++) {
-    const left = (-i * i) / 760;
-    rect(left, i, 8 + Math.floor(i / 24), 1, "#26312e");
-    rect(left + 2, i, 2, 1, i % 11 < 2 ? "#71553a" : "#473b30");
-  }
-  const rand = random(42);
-  for (let i = 0; i < 11; i++) {
-    const direction = i % 2 ? -1 : 1;
-    const length = 34 + rand() * 50;
-    const angle = -1.35 + i * 0.19;
-    for (let j = 0; j < length; j++) {
-      const u = j / length;
-      const px = direction * j;
-      const py = j * angle + u * u * 40 + sin(t * 1.5 + i) * u * 2;
-      const leaf = Math.round((1 - u) * u * 62);
-      rect(px, py, 2, 2, "#173c31");
-      if (j % 4) rect(px, py + 2, 2, leaf, i % 3 ? "#174838" : "#39754a");
-    }
-  }
-  ctx.restore();
-}
-
-function phuket(t: number) {
-  const rand = random(12);
-  rect(0, 0, 480, 130, gradient(0, 130, "#369eda", "#82dced", "#fff4d0"));
-  for (let i = 0; i < 14; i++) {
-    const x = rand() * 480 + t * 1.4;
-    const y = 22 + rand() * 78;
-    for (let j = 0; j < 12; j++) {
-      const h = Math.round(rand() * 9);
-      rect(x + j * 4, y - h, 18, h + 2, "#fff9e0cc");
-    }
-  }
-  for (let x = 0; x < 480; x++) {
-    const hill = Math.max(
-      0,
-      1 - Math.abs(x - 105) / 76,
-      1 - Math.abs(x - 362) / 96,
-    );
-    const top = Math.floor(
-      128 - hill * (26 + 8 * sin(x / 7) + 4 * sin(x / 3) + rand() * 4),
-    );
-    rect(x, top, 1, 130 - top, "#5994a0");
-    if (x > 315) rect(x, top + 12, 1, Math.max(0, 118 - top), "#286c69");
-  }
-  rect(0, 130, 480, 140, gradient(130, 218, "#158aa8", "#27c6bf", "#a7edce"));
-  for (let i = 0; i < 420; i++) {
-    const x = rand() * 480;
-    const y = 131 + rand() * 92;
-    const glint = Math.abs(x - 255) < y - 104;
-    rect(
-      x + sin(t * 2 + y) * 3,
-      y,
-      Math.ceil(rand() * 14),
-      1,
-      glint ? "#fffaccaa" : "#fffed94a",
-    );
-  }
-  for (let x = 0; x < 480; x++) {
-    const shore = Math.round(
-      188 + x * 0.085 + sin(x / 29 + t) * 3 + sin(t * 1.6) * 5,
-    );
-    rect(x, shore, 1, 270 - shore, "#ffdb95");
-    rect(x, shore, 1, 8, "#efb979");
-    rect(x, shore - 3, 1, 4 + Math.floor(rand() * 4), "#fffbe6");
-    rect(x, shore - 16 + sin(x / 12 + t) * 2, 1, 1, "#ffffdf99");
-  }
-  for (let i = 0; i < 240; i++)
-    rect(rand() * 480, 232 + rand() * 38, 2, 1, "#d7996a66");
-  palm(117, 67, 1, t);
-  palm(386, 104, -0.75, t);
-  palm(185, 115, 0.61, t);
-}
+const dayDuration = 1800;
+const beachShots = [
+  { title: "День первый", file: "phuket-day-1" },
+  { title: "День третий", file: "phuket-day-3" },
+  { title: "День седьмой", file: "phuket-day-7" },
+];
 
 export function playPrologue() {
   const dialog = document.createElement("dialog");
   dialog.id = "prologue";
   dialog.innerHTML =
     '<div><strong></strong><span></span></div><button class="intro" hidden title="Следующая реплика"></button><button>Пропустить</button>';
-  dialog.prepend(canvas);
+  const stills = beachShots.map(({ file }) => {
+    const image = new Image();
+    image.src = "./art/" + file + ".webp";
+    image.className = "beach-still";
+    image.alt = "";
+    image.hidden = true;
+    return image;
+  });
+  canvas.style.visibility = "visible";
+  dialog.prepend(canvas, ...stills);
   document.body.append(dialog);
   const title = dialog.querySelector("div")!;
   const date = dialog.querySelector("strong")!;
@@ -289,6 +229,7 @@ export function playPrologue() {
   let start = performance.now();
   let lineIndex = 0;
   let lineUntil = start + titleDuration;
+  let dayStart = 0;
   let end = 0;
   let frame = 0;
   let stopSurf: (() => void) | undefined;
@@ -302,9 +243,16 @@ export function playPrologue() {
       resolve();
     }
     function nextLine(now: number) {
+      if (index === 1 && lineIndex < beachShots.length && !dayStart) {
+        dayStart = now;
+        speech.hidden = true;
+        lineUntil = now + dayDuration;
+        return;
+      }
+      dayStart = 0;
       const line = chapters[index].lines[lineIndex++];
       speech.hidden = !line;
-      if (line) {
+      if (line !== undefined) {
         speech.textContent = line;
         lineUntil = now + readingTime(line);
       } else {
@@ -326,6 +274,7 @@ export function playPrologue() {
         stopSurf?.();
         stopSurf = undefined;
         index++;
+        canvas.style.visibility = index === 1 ? "hidden" : "visible";
         if (index === 1) prologueMusic("phuket");
         if (index === 2) prologueMusic();
         start = now;
@@ -343,7 +292,14 @@ export function playPrologue() {
           (total, line) => total + readingTime(line),
           0,
         );
-        stopSurf = startSurf((titleDuration + totalReadingTime + pause + fadeDuration) / 1000);
+        stopSurf = startSurf(
+          (titleDuration +
+            dayDuration * beachShots.length +
+            totalReadingTime +
+            pause +
+            fadeDuration) /
+            1000,
+        );
       }
       if (!end && now >= lineUntil) nextLine(now);
       const elapsed = now - start;
@@ -352,26 +308,43 @@ export function playPrologue() {
       const zoom = 1 + (0.035 * Math.min(elapsed, 12000)) / 12000;
       ctx.setTransform(zoom, 0, 0, zoom, 240 * (1 - zoom), 135 * (1 - zoom));
       if (index === 0) moscow(t);
-      if (index === 1) phuket(t);
+      const shot = Math.min(beachShots.length - 1, lineIndex - 1);
       ctx.resetTransform();
-      const fade = Math.min(1, elapsed / fadeDuration, remaining / fadeDuration);
+      const fade = Math.min(
+        1,
+        elapsed / fadeDuration,
+        remaining / fadeDuration,
+      );
       rect(0, 0, 480, 270, `rgba(6,8,18,${index === 2 ? 1 : 1 - fade})`);
-      if (date.textContent !== chapter.date) {
-        date.textContent = chapter.date;
+      stills.forEach((image, i) => {
+        image.hidden = index !== 1 || Boolean(dayStart) || i !== shot;
+        if (!image.hidden) image.style.opacity = String(fade);
+      });
+      const caption =
+        index === 1 && dayStart ? beachShots[lineIndex].title : chapter.date;
+      if (date.textContent !== caption) {
+        date.textContent = caption;
         place.textContent = chapter.place;
       }
-      title.style.opacity = String(Math.max(0, Math.min(fade, (titleDuration - elapsed) / 500)));
+      title.style.opacity = String(
+        index === 1
+          ? dayStart
+            ? Math.min(1, (now - dayStart) / 300, (lineUntil - now) / 300)
+            : lineIndex
+              ? 0
+              : fade
+          : Math.max(0, Math.min(fade, (titleDuration - elapsed) / 500)),
+      );
       place.style.opacity = String(
-        Math.max(0, Math.min(1, (elapsed - (index === 0 ? 1450 : 550)) / 600)),
+        index === 1 && (lineIndex || dayStart)
+          ? 0
+          : Math.max(
+              0,
+              Math.min(1, (elapsed - (index === 0 ? 1450 : 550)) / 600),
+            ),
       );
       title.style.top =
-        index === 0
-          ? innerWidth < innerHeight
-            ? "83%"
-            : "87%"
-          : index === 2
-            ? "50%"
-            : "72%";
+        index === 0 ? (innerWidth < innerHeight ? "83%" : "87%") : "50%";
       frame = requestAnimationFrame(render);
     }
     render(start);

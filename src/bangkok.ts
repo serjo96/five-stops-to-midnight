@@ -6,7 +6,6 @@ const files = [
   "god-facade",
   "yaowarat",
   "yaowarat-terrace",
-  "companion",
   "companion-walk",
   "train",
   "scooters",

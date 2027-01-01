@@ -247,7 +247,8 @@ export class Agent {
         ease((shot - 2.53) / 0.4) * ease((duration - 0.75 - t) / 0.4);
       g.textAlign = "center";
       g.font = Math.min(19, W / 20) + "px 'IBM Plex Mono', monospace";
-      g.fillText("My name is Dasha. Just Dasha.", center, 230, W * 0.9);
+      g.fillText("My name is Dasha. Just Dasha.", center, 214, W * 0.9);
+      g.fillText("007. Licensed to travel.", center, 246, W * 0.9);
     }
   }
 }

@@ -1,32 +1,34 @@
 import { beijingAnchors, drawPedestrianPose, stride } from "./pedestrian";
 
-export const fireflyFarewell = [
-  "Надеюсь, тебе понравилась богемная жизнь Бангкока",
-  "А завтра покажу тебе совсем другой Бангкок",
-];
-export const chinatownWelcome = [
-  "А теперь покажу тебе другой Бангкок.",
-  "Вот он, Чайнатаун. Неон и узкие улочки…",
-  "За этой неприметной дверью…",
-  "…один из самых атмосферных баров города.",
-  "И, конечно, роскошные места для роскошных людей.",
-];
-export const godArrival = [
-  "А вот мы и пришли к нашей первой точке.",
-  "Я думаю, этот бар мог бы быть для тебя баром для аперитива.",
-  "Думаю, этот барчик тебе очень понравился бы.",
-  "Ну, давай посмотрим. Проверим!",
-];
+import { rollWheels } from "./wheels";
+import { playSound } from "./wheel-sound";
+import { bangkok } from "./city";
+
+export const chinatownWelcome = ["Я сюда всегда с удовольствием возвращаюсь."];
+export const godArrival = ["Вот сюда я хотел тебя привести. Думаю, тебе понравится.", "Ну, давай посмотрим."];
 export const restaurantArrival = ["Вот мы и пришли. Поднимемся?"];
 export const liftLines = [
-  ["Даша", "Какой-то очень тесный лифт"],
-  ["Сергей", "Кхм, да, очень плотный контакт..."],
+  ["Даша", "Какой-то очень тесный лифт."],
+  ["Сергей", "Кхм, да. Очень плотный контакт…"],
+  ["Сергей", "Скажем так, лифт способствует сближению."],
 ];
 export const terraceLines = [
-  ["Сергей", "Ну что, Бангкок тебя удивил?"],
-  ["Даша", "Да. Как будто в разных городах побывала."],
-  ["Сергей", "Значит, экскурсия удалась"],
-  ["Даша", "А вообще в Бангкоке познавательно"],
+  ["Даша", "Это что, суп?"],
+  ["Сергей", "Слушай, он мне чем-то рассольник напоминает."],
+  ["Даша", "Мы вообще-то в бар пришли."],
+  ["Сергей", "Ну да. Посреди ночи, в китайском квартале Бангкока, сидим на крыше, пьём коктейли и едим рассольник."],
+  ["Даша", "Как мы вообще здесь оказались?"],
+  ["Сергей", "Ну что, после всего этого ты всё ещё считаешь, что за пределами Москвы везде деревня?"],
+  ["Даша", "Трагедия москвича в том, что тебе везде деревня и downgrade."],
+  ["Сергей", "А если вообще перестать сравнивать всё с Москвой?"],
+  ["Даша", "Ну, попробуй найди место, где мне будет настолько же хорошо."],
+  ["Сергей", "Договорились. Но для начала давай проведём небольшой эксперимент."],
+  ["Даша", "Какой ещё эксперимент?"],
+  ["Сергей", "В каждом городе у тебя будет открытка. Напиши на ней, что тебе понравилось и ради чего ты бы вернулась."],
+  ["Даша", "А если мне понравится только кофе?"],
+  ["Сергей", "Так и напиши. В конце поездки перечитаем и посмотрим, куда тебе захочется вернуться."],
+  ["Сергей", "Вот твоё первое задание. Что тебе понравилось в Бангкоке?"],
+  ["Даша", "Давай сюда открытку. Есть что написать."],
 ];
 
 export const godEntrance = { x: 1190, bottom: 340, height: 115, width: 174 };
@@ -49,7 +51,7 @@ export function drawChinatown(
 ) {
   g.drawImage(art.yaowarat, -left, 0, 1680, 450);
   g.save();
-  if (highlighted === "god") g.filter = "drop-shadow(0 0 3px #ffdc91)";
+  if (highlighted === "god") g.filter = "drop-shadow(0 0 5px #ffce70)";
   g.drawImage(
     art["god-facade"],
     godEntrance.x - godEntrance.width / 2 - left,
@@ -107,28 +109,19 @@ export function drawChinatown(
       g.save();
       g.translate(screenX, y);
       g.scale(side, 1);
-      if (i === 0 || i === 3) {
-        g.drawImage(
-          side === 1 ? art["tuk-blue"] : art["tuk-red"],
-          -38,
-          -38,
-          76,
-          38,
-        );
-      } else {
-        const frame = (i + (side === 1 ? 0 : 3)) % 6;
-        g.drawImage(
-          art.cars,
-          (frame % 3) * 400,
-          Math.floor(frame / 3) * 202,
-          400,
-          202,
-          -40,
-          -40,
-          80,
-          40,
-        );
-      }
+      const tuk = i === 0 || i === 3;
+      const kind = tuk ? (side === 1 ? "tuk-blue" : "tuk-red") : "cars";
+      const sheet = art[kind];
+      const frame = tuk ? -1 : (i + (side === 1 ? 0 : 3)) % 6;
+      const sw = tuk ? sheet.width : sheet.width / 3;
+      const sh = tuk ? sheet.height : sheet.height / 2;
+      const w = tuk ? 76 : 80;
+      const h = tuk ? 38 : 40;
+      g.translate(-w / 2, -h);
+      g.scale(w / sw, h / sh);
+      g.drawImage(sheet, tuk ? 0 : (frame % 3) * sw, tuk ? 0 : Math.floor(frame / 3) * sh,
+        sw, sh, 0, 0, sw, sh);
+      rollWheels(g, sheet, kind, frame, h / sh, Math.abs(travel));
       g.restore();
     }
   }
@@ -144,8 +137,6 @@ export async function playRestaurant(
     roof,
     dasha,
     dashaLook,
-    sergey,
-    sergeyHead,
     dashaWalk,
     sergeyWalk,
     ...staff
@@ -155,8 +146,6 @@ export async function playRestaurant(
       "rooftop-memory.webp",
       "lift-dasha.webp",
       "lift-dasha-look.webp",
-      "lift-sergey.webp",
-      "lift-sergey-head.webp",
       "summer.png",
       "companion-walk.webp",
       "lift-waiter-1.webp",
@@ -170,6 +159,9 @@ export async function playRestaurant(
       return image;
     }),
   );
+  const card = new Image();
+  card.src = "./art/" + bangkok.art.card;
+  await card.decode();
   const canvas = room.querySelector("canvas")!;
   const g = canvas.getContext("2d")!;
   const caption = room.querySelector<HTMLButtonElement>(".restaurant-caption")!;
@@ -180,6 +172,8 @@ export async function playRestaurant(
     age = 0,
     previous = performance.now();
   let closing = false;
+  let handoff = 0;
+  let pauseUntil = 0;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function say([speaker, text]: string[]) {
     if (words.textContent === text) return;
@@ -198,7 +192,7 @@ export async function playRestaurant(
   room.focus();
   function rider(
     body: HTMLImageElement,
-    look: HTMLImageElement | null,
+    look: HTMLImageElement,
     x: number,
     y: number,
     height: number,
@@ -220,14 +214,6 @@ export async function playRestaurant(
       body.width,
       300 - neck,
     );
-    if (!look) {
-      // The portrait pivots at the jaw, with the collar and neck fixed.
-      g.translate(3, neck);
-      g.rotate(-0.17 * turn);
-      g.drawImage(sergeyHead, -27, -neck);
-      g.restore();
-      return;
-    }
     const face = turn > 0.5 ? look : body;
     g.translate(0, neck);
     g.rotate(0.07 * (turn - (face === look ? 1 : 0)));
@@ -252,7 +238,7 @@ export async function playRestaurant(
     g.scale(scale, scale);
     const vw = w / scale,
       vh = h / scale;
-    const floor = Math.min(1, age / 6.4);
+    const floor = Math.min(1, age / 9.6);
     const eased = floor * floor * (3 - 2 * floor);
     const kh = vh + 360;
     const top = -vh * 0.48 - 360 * (1 - eased);
@@ -352,7 +338,7 @@ export async function playRestaurant(
     };
     const glance = (start: number, end: number) =>
       reduced ? 0 : ease(start, 0.55) - ease(end, 0.65);
-    const open = ease(6.65, 0.7);
+    const open = ease(9.85, 0.7);
     // The landing meets the cabin at the sill and extends toward the viewer.
     if (open > 0) {
       g.fillStyle = "#3f2c29";
@@ -368,7 +354,7 @@ export async function playRestaurant(
       const y = woman ? 97 + 35 * progress : 96 + 28 * progress;
       const height = (woman ? 144 : 157) * (1 + 0.09 * progress);
       const frame = progress ? 1 + (Math.floor((age - start) * 9) % 7) : 0;
-      const scale = height / (woman ? 200 : 297);
+      const scale = height / (woman ? 200 : 300);
       // Follow the planted shoe, including the mirrored steps on the left.
       const contact = woman
         ? [0, 14, 24, -35, -16, 4, 34, -33]
@@ -385,19 +371,27 @@ export async function playRestaurant(
         Math.PI * 2,
       );
       g.fill();
-      if (!progress) {
-        if (woman) rider(dasha, dashaLook, x, y, height, glance(1.15, 4.7), 60);
-        else rider(sergey, null, x, y, height, glance(2.8, 5.6), 46);
+      if (!progress && woman) {
+        rider(dasha, dashaLook, x, y, height, glance(5.7, 7.5), 60);
         return;
       }
       const sheet = woman ? dashaWalk : sergeyWalk;
       const size = sheet.width / 4;
       const sole = woman
         ? [209, 209, 209, 207, 209, 209, 208, 208][frame]
-        : [304, 304, 304, 303, 305, 304, 304, 303][frame];
+        : frame === 0 ? 311 : 307;
       g.save();
       g.translate(x, y);
       g.scale(-scale, scale);
+      if (!progress) {
+        const neck = 68;
+        g.drawImage(sheet, 0, neck, size, size - neck, -size / 2, neck - sole, size, size - neck);
+        g.translate(0, neck - sole);
+        g.rotate(-0.17 * glance(5.9, 7.6));
+        g.drawImage(sheet, 0, 0, size, neck + 2, -size / 2, -neck, size, neck + 2);
+        g.restore();
+        return;
+      }
       g.drawImage(
         sheet,
         (frame % 4) * size,
@@ -411,8 +405,8 @@ export async function playRestaurant(
       );
       g.restore();
     }
-    stepOut(false, 7.52);
-    stepOut(true, 7.14);
+    stepOut(false, 10.72);
+    stepOut(true, 10.34);
     for (const side of [-1, 1]) {
       g.save();
       g.scale(side, 1);
@@ -425,13 +419,26 @@ export async function playRestaurant(
     g.restore();
   }
   await new Promise<void>((resolve) => {
+    let nextLineAt = Infinity;
+    function showTerraceLine() {
+      const line = terraceLines[page];
+      say(line);
+      nextLineAt = age + Math.max(3.2, 1.2 + line[1].length / 14);
+    }
     function advance() {
       if (!seated || caption.disabled || closing) return;
-      if (++page < terraceLines.length) say(terraceLines[page]);
+      if (++page === 5) {
+        caption.hidden = caption.disabled = true;
+        pauseUntil = age + 1.25;
+      } else if (page < terraceLines.length) {
+
+        showTerraceLine();
+      }
       else {
         closing = true;
+        handoff = age;
         caption.hidden = true;
-        window.setTimeout(resolve, 1100);
+        window.setTimeout(resolve, reduced ? 100 : 1500);
       }
     }
     room.onclick = (event) => {
@@ -447,7 +454,7 @@ export async function playRestaurant(
     };
     function frame(now: number) {
       if (!room.open) return;
-      age += Math.min(0.08, (now - previous) / 1000);
+      age += Math.max(0, Math.min(0.08, (now - previous) / 1000));
       previous = now;
       // Resolve the small facial features at twice the elevator's logical resolution.
       const h = seated ? 450 : 900;
@@ -456,7 +463,7 @@ export async function playRestaurant(
         canvas.width = w;
         canvas.height = h;
       }
-      if (!seated && age >= 8) {
+      if (!seated && age >= 11.2) {
         seated = true;
         room.classList.add("on-terrace");
         age = 0;
@@ -469,7 +476,7 @@ export async function playRestaurant(
       if (seated) {
         g.imageSmoothingEnabled = true;
         const ratio = room.clientHeight / h;
-        const top = Math.max(0, (caption.offsetHeight + 24) / ratio);
+        const top = h * 0.25;
         const scale = Math.min(
           w / (roof.width * 0.83),
           (h - top) / roof.height,
@@ -480,6 +487,26 @@ export async function playRestaurant(
         const y = Math.max(top, (h - rh) / 2);
         g.clearRect(0, 0, w, h);
         g.drawImage(roof, left, y, rw, rh);
+        g.save();
+        g.translate(left, y);
+        g.scale(rw / 600, rh / 400);
+        g.imageSmoothingEnabled = false;
+        if (age >= 0.65) {
+          drawSoup(g, 251, 149, age);
+          drawSoup(g, 326, 149, age + 0.7);
+        }
+        if (handoff) {
+          const transfer = reduced ? 1 : Math.min(1, (age - handoff) / 1.1);
+          const zoom = Math.min(1, Math.max(0, (age - handoff - 1.1) / 0.4));
+          const size = 62 + zoom * 240;
+          const x = (409 - 222 * transfer) * (1 - zoom) + 300 * zoom;
+          const cy = (145 - 32 * Math.sin(transfer * Math.PI)) * (1 - zoom) + 200 * zoom;
+          const height = size * card.height / card.width;
+          g.fillStyle = "#ffebc8";
+          g.fillRect(x - size / 2 - 3, cy - height / 2 - 3, size + 6, height + 6);
+          g.drawImage(card, x - size / 2, cy - height / 2, size, height);
+        }
+        g.restore();
         const sergeySpeaking = terraceLines[page]?.[0] === "Сергей";
         const anchor = (left + rw * (sergeySpeaking ? 0.71 : 0.24)) * ratio;
         const margin = caption.offsetWidth / 2 + 8;
@@ -494,19 +521,54 @@ export async function playRestaurant(
         if (age < 0.65) {
           g.fillStyle = "rgba(18,13,20," + (1 - age / 0.65) + ")";
           g.fillRect(0, 0, w, h);
-        } else if (caption.disabled) {
-          say(terraceLines[0]);
+        } else if (!caption.disabled && age >= nextLineAt) {
+          advance();
+        } else if (caption.disabled && age >= pauseUntil) {
+          if (!page) playSound("glass", 0.5, 0.62);
+          showTerraceLine();
           caption.hidden = caption.disabled = false;
           caption.focus();
         }
       } else {
         elevator(w, h);
-        say(liftLines[age < 3.4 ? 0 : 1]);
-        caption.hidden = age > 6.7;
+        say(liftLines[age < 2.9 ? 0 : age < 6.7 ? 1 : 2]);
+        caption.hidden = (age >= 5.8 && age < 6.7) || age > 10.2;
       }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
     void reveal();
   });
+}
+
+
+// Pixel coordinates in the 600 × 400 terrace composition.
+function drawSoup(g: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  g.save();
+  g.translate(x, y);
+  function pixels(color: string, left: number, top: number, width: number, height = 1) {
+    g.fillStyle = color;
+    g.fillRect(left, top, width, height);
+  }
+  pixels("#321924", -8, 0, 16, 2);
+  pixels("#51645b", -9, -6, 18, 4);
+  pixels("#b2aa8b", -7, -3, 14, 3);
+  pixels("#e3d6ad", -10, -8, 20, 4);
+  pixels("#fff1cd", -7, -9, 14, 1);
+  pixels("#b36830", -9, -7, 18, 2);
+  pixels("#efbd62", -7, -8, 14, 4);
+  pixels("#ffefd1", -6, -7, 4, 2);
+  pixels("#ffefd1", 1, -6, 3, 1);
+  pixels("#aa552c", -2, -6, 3, 2);
+  pixels("#488238", 2, -8, 4, 2);
+  pixels("#285432", 5, -6, 2, 1);
+  pixels("#fff4cd", -10, -5, 20);
+  pixels("#cead93", 5, -9, 3, 2);
+  for (let i = 0; i < 6; i++) pixels("#fff1cf", 7 + i, -10 - i, 2);
+  for (let i = 0; i < 3; i++) {
+    const rise = (time * 0.6 + i / 3) % 1;
+    g.globalAlpha = 0.4 * Math.sin(rise * Math.PI);
+    pixels("#ffe6ce", Math.round(-4 + i * 3 + Math.sin(rise * 8)), -10 - Math.round(rise * 13), 2, 4);
+  }
+  g.restore();
 }

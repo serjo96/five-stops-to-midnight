@@ -1,48 +1,51 @@
 export const freeTable = 510;
 export const guestTable = 616;
-const menu = [
-  {
-    type: "order",
-    title: "Заказать",
-    items: [
-      { label: "Венский меланж", lines: ["Меланж для вас. Попробуйте первый глоток прямо через пенку."] },
-      { dessert: true, label: "Торт «Захер»", lines: ["Кусочек «Захера» со взбитыми сливками. Под шоколадом тонкий слой абрикосового джема."] },
-    ],
-  },
-  {
-    type: "talk",
-    title: "Спросить официанта",
-    items: [
-      {
-        label: "Что за Джеймс Бонд тут?",
-        lines: [
-          "В Вене снимали «Искры из глаз». Там есть сцена с вальсом. Знаете, кто дирижирует оркестром? Сам Джон Барри, который написал музыку к фильму!",
-          "Вон справа по улице висит афиша. Присмотритесь к ней, когда будете проходить мимо.",
-        ],
-      },
-      {
-        label: "Где снимали «Третьего человека»?",
-        lines: [
-          "Помните, как Орсон Уэллс смотрит вниз из кабинки колеса обозрения? Это наш Пратер. А сцену погони снимали под городом, в канализации.",
-          "У нас даже экскурсия есть по тем самым тоннелям. Только я бы на вашем месте начал с колеса.",
-        ],
-      },
-      {
-        label: "Где увидеть «Поцелуй» Климта?",
-        lines: [
-          "В Верхнем Бельведере. А пока взгляните на витрину по соседству. Там есть «Поцелуй» и ещё один золотой портрет Климта. Узнаете героиню фильма «Женщина в золотом»?",
-          "Впрочем, вам бы хорошего гида. Такого, который и про картины знает всё, и про кино.",
-        ],
-        reply: "Хм, а я знаю одного такого. Надо будет в следующий раз взять его с собой.",
-      },
-    ],
-  },
-] as const;
+const menu = ["Венский меланж", "Торт «Захер»"];
 
-export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogElement) {
+const introduction = [
+  "Даша: А что посоветуете посмотреть, кроме стандартной программы для туристов?",
+  "Официант: Вы больше интересуетесь искусством или кино?",
+  "Даша: А что, в Вене уже приходится выбирать?",
+  "Официант: Только если у вас ограниченный бюджет.",
+  "Даша: Ну, тогда с этим проблем у нас не будет.",
+];
+const orders = [
+  [
+    "Официант: Меланж для вас. Попробуйте первый глоток прямо через пенку.",
+  ],
+  [
+    "Официант: Кусочек «Захера» со взбитыми сливками.",
+    "Официант: Знаете, у нас даже несколько лет судились за право называть этот торт оригинальным.",
+    "Даша: Серьёзные у вас тут конфликты.",
+    "Официант: Вопрос национальной важности.",
+  ],
+];
+const topics = [
+  { label: "Джеймс Бонд", lines: [
+    "Официант: Кстати, знаете, что в Вене снимали одного из Бондов?",
+    "Даша: Какого именно?",
+    "Официант: «Искры из глаз», с Тимоти Далтоном. Там даже Джон Барри появляется в кадре — дирижирует оркестром. Он же написал музыку к фильму.",
+    "Официант: Вон дальше по улице висит афиша. Обратите внимание.",
+  ] },
+  { label: "«Третий человек»", lines: [
+    "Даша: А что ещё интересного здесь снимали?",
+    "Официант: «Третьего человека». Некоторые сцены снимали в Пратере, а знаменитую погоню — в городской канализации.",
+    "Официант: У нас даже проводят экскурсии по этим тоннелям.",
+    "Даша: Прекрасно. Приехать в одну из культурных столиц Европы и добровольно полезть в канализацию.",
+    "Официант: Искусство требует жертв.",
+    "Даша: Главное, чтобы не санитарных.",
+  ] },
+  { label: "Климт и искусство", lines: [
+    "Даша: А где здесь можно посмотреть Климта?",
+    "Официант: «Поцелуй» — в Верхнем Бельведере. А в витрине по соседству есть несколько репродукций. В том числе портрет, вокруг которого сняли «Женщину в золотом».",
+    "Официант: Вам бы, кстати, хорошего гида. Такого, который и в искусстве разбирается, и про кино может часами рассказывать.",
+    "Даша (про себя): Хм, а я знаю одного такого. Надо будет в следующий раз взять его с собой.",
+  ] },
+];
 
+export function createCafe(dialog: HTMLDialogElement, speak: (lines: string[], done: () => void) => void) {
+  let introduced = false;
   let state: "walking" | "seated" | "waiting" | "served" = "walking";
-  let response: string[] = [];
   let hasCoffee = false;
   let hasDessert = false;
   let dessertOrder = false;
@@ -55,6 +58,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
   let servedTime = 0;
 
   function reset() {
+    introduced = false;
     dialog.close();
     hasCoffee = hasDessert = false;
     state = "walking";
@@ -75,28 +79,35 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
 
   dialog.querySelector("button")!.onclick = stand;
   const choices = dialog.querySelector("div")!;
-  for (const group of menu) {
-    const heading = document.createElement("strong");
-    heading.textContent = group.title;
-    choices.append(heading);
-    for (const item of group.items) {
-      const button = document.createElement("button");
-      button.textContent = item.label;
-      button.onclick = () => {
-        dialog.close();
-        const lines = item.lines.map(line => "Официант: " + line);
-        if ("reply" in item) lines.push("Даша (про себя): " + item.reply);
-        if (group.type === "talk") {
-          speak(lines);
-          return;
-        }
-        response = lines;
-        dessertOrder = "dessert" in item;
-        state = "waiting";
-        arrival = departure = 0;
-      };
-      choices.append(button);
+  function addChoice(label: string, select: () => void) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => {
+      dialog.close();
+      select();
+    };
+    choices.append(button);
+  }
+
+  function showMenu() {
+    choices.replaceChildren();
+    menu.forEach((label, index) => addChoice(label, () => {
+      dessertOrder = index === 1;
+      state = "waiting";
+      arrival = departure = 0;
+    }));
+    if (introduced) {
+      for (const topic of topics) {
+        addChoice(topic.label, () => speak(topic.lines, showMenu));
+      }
+    } else {
+      addChoice("Поговорить с официантом", () => speak(introduction, () => {
+        introduced = true;
+        showMenu();
+      }));
     }
+    dialog.showModal();
+    dialog.scrollTop = 0;
   }
 
   function interact() {
@@ -105,10 +116,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
       waiterX = freeTable + 44;
       arrival = departure = 0;
     } else if (state === "waiting") stand();
-    else {
-      dialog.showModal();
-      dialog.scrollTop = 0;
-    }
+    else showMenu();
   }
 
   function update(dt: number) {
@@ -120,7 +128,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
         state = "served";
         if (dessertOrder) hasDessert = true;
         else hasCoffee = true;
-        speak(response);
+        speak(orders[dessertOrder ? 1 : 0], showMenu);
         servedTime = 0;
         arrival = 0;
       }
@@ -151,7 +159,7 @@ export function createCafe(speak: (lines: string[]) => void, dialog: HTMLDialogE
     interact,
     update,
     get label() {
-      return state === "waiting" ? "Встать" : "Меню и разговор";
+      return state === "waiting" ? "Встать" : "Меню";
     },
     get seated() {
       return state !== "walking";

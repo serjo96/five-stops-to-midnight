@@ -135,9 +135,14 @@
       </div>
     </dialog>
     <dialog id="gallery" aria-label="Витрина художественной галереи">
+      <div class="gallery-quiz" hidden>
+        <h2>Какая из этих картин стала центральным объектом фильма «Женщина в золотом»?</h2>
+        <button>Просто посмотреть картины</button>
+      </div>
       <div class="gallery-view">
         <img alt="" />
         <div aria-live="polite">
+          <strong class="gallery-result"></strong>
           <small></small>
           <h2></h2>
           <p></p>
@@ -173,10 +178,18 @@
       <p id="result" aria-live="polite"></p>
       <button id="spin">Крутить колесо</button>
     </dialog>
+    <button id="next-city" hidden></button>
+    <aside id="album-tip" hidden role="status">
+      <svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true">
+        <path d="M15 34V4 M4 15L15 4 26 15" fill="none" stroke="currentColor" stroke-width="3"/>
+      </svg>
+      В «Открытках» всегда можно дописать свои воспоминания.
+    </aside>
     <dialog id="postcard">
       <button id="close" aria-label="Закрыть">×</button>
       <h2></h2>
       <div id="collection" hidden></div>
+      <div id="card-sheet">
       <figure>
         <img />
         <figcaption></figcaption>
@@ -184,7 +197,16 @@
           <span aria-hidden="true">↗</span>
         </button>
       </figure>
+      <section id="memory" hidden>
+        <label for="recollection"></label>
+        <textarea id="recollection" rows="4" placeholder="Оставь здесь небольшое воспоминание…"></textarea>
+        <button>Сохранить</button>
+        <button>Пропустить</button>
+        <button>Перевернуть</button>
+      </section>
+      </div>
       <p></p>
+      <button id="flip-card" hidden></button>
       <small id="travel-hint" hidden></small>
       <button id="return-album" hidden>← Все открытки</button>
       <button id="back">Вернуться к прогулке</button>
@@ -223,10 +245,10 @@
     </dialog>
     <dialog id="firefly" aria-labelledby="bar-name">
       <div class="bar-head"><div><small>Sindhorn Kempinski · Бангкок</small><h2 id="bar-name">Firefly Jazz Bar</h2></div><button id="bar-exit">← На улицу</button></div>
-      <div class="bar-pan"><div class="bar-room">
+      <div class="bar-pan"><div class="bar-room"><time class="bar-clock" hidden></time>
         <img src="./art/firefly.webp" loading="lazy" alt="Джазовый ансамбль, золото люстры и зелёная тайская картина. Мы вчетвером за изумрудной стойкой." />
       </div></div>
-      <div class="bar-foot"><img class="firefly-card" alt="Открытка Бангкока" hidden /><div class="bar-caption" aria-live="polite" tabindex="0"></div><button id="toast" hidden>Поднять бокал 🥂</button></div>
+      <div class="bar-foot"><img class="firefly-card" alt="Открытка Бангкока" hidden /><div class="bar-caption" aria-live="polite" tabindex="0"></div><button id="toast" hidden>Поднять бокалы 🥂</button></div>
     </dialog>
     <dialog id="god-bar" aria-label="G.O.D. — Genius on Drugs">
       <div class="god-stage"><canvas width="1152" height="768" aria-label="Даша и Сергей за стойкой G.O.D."></canvas></div>

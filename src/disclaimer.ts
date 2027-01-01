@@ -1,6 +1,6 @@
 import "./disclaimer.css";
 
-export async function showDisclaimer() {
+export async function showDisclaimer(onConfirm: () => void) {
   const screen = document.createElement("section");
   screen.id = "disclaimer";
   screen.setAttribute("aria-labelledby", "disclaimer-title");
@@ -24,7 +24,10 @@ export async function showDisclaimer() {
   screen.focus();
   const button = screen.querySelector("button")!;
   await new Promise<void>((resolve) => {
-    button.onclick = () => resolve();
+    button.onclick = () => {
+      onConfirm();
+      resolve();
+    };
   });
   button.disabled = true;
   await screen.animate([{ filter: "brightness(1)" }, { filter: "brightness(0)" }], {

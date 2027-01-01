@@ -31,17 +31,17 @@ const lanes = [
 ];
 
 const cars = [
-  { classic: true, frame: 0, width: 149, offset: 130, lamp: [444, 115] },
-  { classic: false, frame: 1, width: 160, offset: 425, lamp: [424, 94] },
-  { classic: true, frame: 1, width: 140, offset: 757, lamp: [431, 133] },
-  { classic: false, frame: 0, width: 172, offset: 1040, lamp: [438, 93] },
-
+  { classic: true, frame: 0, width: 149, lamp: [444, 115] },
+  { classic: false, frame: 2, width: 143, lamp: [428, 92] },
+  { classic: false, frame: 1, width: 160, lamp: [424, 94] },
+  { classic: true, frame: 1, width: 140, lamp: [431, 133] },
+  { classic: false, frame: 0, width: 172, lamp: [438, 93] },
 ];
-
-const sportsCar = { classic: false, frame: 2, width: 143, lamp: [428, 92] };
-export const carStop = 610;
-const carSpeed = 125;
-export const passDuration = 1.4;
+const carSpeed = 82;
+const sportsSpeed = 125;
+const spacing = 330;
+const entry = -100;
+export const sportsPosition = (time: number) => entry + time * sportsSpeed;
 
 export function drawPatrikiTraffic(
   g: CanvasRenderingContext2D,
@@ -54,21 +54,21 @@ export function drawPatrikiTraffic(
   light: (x: number, y: number, w: number, h: number, color: string) => void,
   carTime: number,
 ) {
-  const sportsX = carStop + (carTime - passDuration) * carSpeed;
-  const passing = carTime > 0 && sportsX < streetWidth + sportsCar.width;
-  for (const car of cars) {
-    const distance = time * 82;
-    const x = (distance + car.offset) % (streetWidth + 420) - 150;
-    const gap = Math.abs(x - sportsX) - (car.width + sportsCar.width) / 2;
-    if (passing && gap <= 0) continue;
-    g.save();
-    if (passing) g.globalAlpha = Math.min(1, gap / 80);
-    drawCar(car, x, distance);
-    g.restore();
+  // The first car passes independently. The rest enter from beyond the
+  // left edge when Dasha starts her walk to the middle of the street.
+  const leadDistance = time * carSpeed;
+  drawCar(cars[0], 410 + leadDistance, leadDistance);
+  if (carTime > 0) {
+    const distance = carTime * carSpeed;
+    const span = Math.max(streetWidth + 200, cars.length * spacing);
+    drawCar(cars[1], sportsPosition(carTime), carTime * sportsSpeed);
+    for (let i = 2; i <= cars.length; i++) {
+      const travel = distance - (i - 1) * spacing;
+      if (travel >= 0) drawCar(cars[i % cars.length], entry + travel % span, travel);
+    }
   }
-  if (passing) drawCar(sportsCar, sportsX, carTime * carSpeed);
 
-  function drawCar(car: typeof sportsCar, x: number, distance: number) {
+  function drawCar(car: typeof cars[number], x: number, distance: number) {
     if (x < left - 155 || x > left + width + 95) return;
     const sheet = car.classic ? classics : luxury;
     const scale = car.width / 480;
