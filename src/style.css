@@ -1284,6 +1284,9 @@ body.agent { background: #070811; }
   .breath { opacity: 0; }
 }
 
+.finale-locked :is(nav, #album, #album-tip, #wardrobe, #action, #walk-on, #charms) {
+  display: none;
+}
 #tree-letter, #walk-on {
   position: fixed;
   transform: translate(-50%, -50%);
@@ -1300,7 +1303,10 @@ body.agent { background: #070811; }
   background: linear-gradient(30deg, #ffe6ac 48%, #c18b59 49%, #fff1cb 51%);
   box-shadow: 0 2px #633140, 0 0 14px #ffb348;
   transform: translate(-50%, -50%) rotate(-8deg);
-  animation: letter-bob 2.8s ease-in-out infinite;
+  animation: letter-appear .65s ease-out, letter-bob 2.8s ease-in-out infinite;
+}
+@keyframes letter-appear {
+  from { opacity: 0; }
 }
 #tree-letter::before, #tree-letter::after {
   content: "";
@@ -1322,7 +1328,10 @@ body.agent { background: #070811; }
   box-shadow: inset 0 0 0 2px #d34b43, 0 1px 1px #69312f;
 }
 @keyframes letter-bob {
-  50% { transform: translate(-50%, calc(-50% - 7px)) rotate(-3deg); }
+  50% {
+    transform: translate(-50%, calc(-50% - 7px)) rotate(-3deg);
+    box-shadow: 0 2px #633140, 0 0 22px 4px #ffcc67;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #tree-letter { animation: none; }
@@ -2140,4 +2149,51 @@ body:has(#next-city:not([hidden])) #hint { display: none; }
 #video-call .call-memory img {
   max-height: 24dvh;
   object-fit: contain;
+}
+
+#postcard p, #collection span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#memory button, #boutique, #tour-actions button, #coffee-table, #tree-letter, #flip-card {
+  min-height: 44px;
+}
+#postcard.writing.keyboard #memory {
+  padding: 10px;
+}
+#postcard.writing.keyboard textarea {
+  height: 68px;
+  margin: 4px 0;
+}
+#postcard.writing.keyboard figure img { max-height: 120px; object-fit: contain; }
+#postcard.writing.keyboard #card-sheet { margin: 4px auto; }
+#postcard.writing.keyboard #memory small { margin-top: 4px; }
+#tour-actions { max-width: 92vw; }
+[data-city="vienna"] [data-poster].near::after {
+  display: block;
+  content: "Посмотреть афишу";
+  bottom: 115%;
+  max-width: 46vw;
+}
+[data-city="pyongyang"] [data-point]:not([data-magazine])::after {
+  display: none;
+}
+[data-city="pyongyang"] [data-point]:not([data-magazine]):is(:focus-visible,:hover)::after {
+  display: block;
+}
+@keyframes glint {
+  0%, 70%, 100% { filter: none; }
+  85% { filter: drop-shadow(0 0 6px #ffdc8c); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #coffee-table span, #coffee, #boutique,
+  [data-city="vienna"] [data-point].near::before,
+  [data-city="pyongyang"] [data-point].near::before {
+    animation: glint 4s ease-in-out infinite;
+  }
+  #wardrobe.reminder, #tour-actions button {
+    animation: glint 2s ease-in-out 2;
+  }
+  #tour-actions button:nth-child(2) { animation-delay: .6s; }
+  #tour-actions button:nth-child(3) { animation-delay: 1.2s; }
 }

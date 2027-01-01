@@ -12,7 +12,7 @@ const key = (id: string) => "five-stops:memory:" + id;
 const memories = new Map<string, string>();
 for (const id of Object.keys(questions)) {
   try {
-    const text = localStorage.getItem(key(id));
+    const text = localStorage.getItem(key(id))?.trim();
     if (text) memories.set(id, text);
   } catch {}
 }
@@ -54,9 +54,10 @@ export function editMemory(id: string, done: () => void) {
   front.inert = true;
   const dialog = editor.closest("dialog")!;
   dialog.classList.add("writing");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const animation = sheet.animate(
     [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)" }],
-    matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+    reduced ? 0 : 650,
   );
   animation.onfinish = () => {
     if (dialog.open && !editor.hidden) field.focus({ preventScroll: true });
@@ -66,9 +67,10 @@ export function editMemory(id: string, done: () => void) {
   skip.textContent = memories.has(id) ? "Отмена" : "Пропустить";
   turn.onclick = () => {
     animation.cancel();
+    field.blur();
     const preview = sheet.animate(
       [{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }],
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+      reduced ? 0 : 650,
     );
     const back = dialog.querySelector<HTMLButtonElement>("#flip-card")!;
     back.textContent = "К записи";
@@ -78,7 +80,9 @@ export function editMemory(id: string, done: () => void) {
       back.hidden = true;
       editor.inert = false;
       preview.reverse();
-      field.focus({ preventScroll: true });
+      preview.finished.then(() => {
+        if (dialog.open && !editor.hidden && !editor.inert) field.focus({ preventScroll: true });
+      }).catch(() => {});
     };
     preview.onfinish = () => {
       if (editor.inert) back.focus();
@@ -112,9 +116,10 @@ export function editMemory(id: string, done: () => void) {
     if (!dialog.open || editor.hidden) return;
     dialog.style.maxHeight = viewport!.height * 0.96 + "px";
     const keyboardOpen = viewport!.height < window.innerHeight - 80;
+    dialog.classList.toggle("keyboard", keyboardOpen);
     dialog.style.top = keyboardOpen ? viewport!.offsetTop + "px" : "";
     dialog.style.bottom = keyboardOpen ? "auto" : "";
-    if (document.activeElement === field) field.scrollIntoView({ block: "center" });
+    if (document.activeElement === field) field.scrollIntoView({ block: "nearest" });
   }
   viewport.addEventListener("resize", resize);
   viewport.addEventListener("scroll", resize);
@@ -126,7 +131,7 @@ export function editMemory(id: string, done: () => void) {
     dialog.style.removeProperty("max-height");
     dialog.style.removeProperty("top");
     dialog.style.removeProperty("bottom");
-
+    dialog.classList.remove("keyboard");
   });
   observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
   observer.observe(editor, { attributes: true, attributeFilter: ["hidden"] });

@@ -52,7 +52,7 @@ const memories = [
   ],
   [
     "И кто бы мог подумать, что я так влюблюсь в Пекин?",
-    "В Пхеньяне я столько расспрашивала гида, что почувствовала себя журналисткой.",
+    "А в Пхеньяне меня удивила тишина на набережной.",
     "Интересно, сколько ещё в мире мест, куда я и не думала поехать, а мне там так понравится?",
   ],
 ];
@@ -164,7 +164,13 @@ function openWheel() {
   journey.showModal();
 }
 future.onclick = openWheel;
-const videoCall = createVideoCall(journey, spin, openWheel);
+let awaitingLetter = false;
+const videoCall = createVideoCall(journey, spin, openWheel, () => {
+  awaitingLetter = true;
+  treeLetter.hidden = false;
+  treeLetter.focus();
+  playSound("bell", 0.35, 1.5);
+});
 get("#wheel-close").onclick = () => journey.close();
 journey.addEventListener("close", stopSound);
 spin.onclick = async () => {
@@ -442,7 +448,7 @@ function showCard(card: (typeof route)[number], message: string) {
   img.src = "./art/" + card.art.card;
   img.alt = "Открытка · " + card.name;
   get("figcaption").textContent = card.name;
-  get("#postcard p").textContent = card.id === "bangkok" ? "" : recollection(card.id) ?? message;
+  get("#postcard p").textContent = recollection(card.id) ?? (card.id === "bangkok" ? "" : message);
   get("figure").inert = false;
   get("figure").hidden = false;
 }
@@ -544,6 +550,10 @@ window.addEventListener("keydown", (e) => {
   if (!get("#curtain").hidden || document.querySelector("#disclaimer")) return;
   if (get<HTMLDialogElement>("#korea").open || agent.active || gallery.open || beijingWalk.open || cafeMenu.open || document.querySelector("#prologue")) return;
   if (godRoom.open || rooftop.open || get<HTMLDialogElement>("#vaso").open || cover.open || journey.open || videoCall.open || letter.open || bar.open || dialog.open || booking.open || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (document.body.classList.contains("finale-locked")) {
+    if (e.code === "KeyE" && awaitingLetter) treeLetter.click();
+    return;
+  }
   if (!offline.hidden) {
     if (e.code === "KeyE") offlineLine.click();
     return;
@@ -586,7 +596,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
   else if (e.code === "KeyE" && !coffee.hidden) coffee.click();
   if (e.code === "KeyE" && !action.hidden) action.click();
-  if (e.code === "KeyE" && !treeLetter.hidden) treeLetter.click();
+  else if (e.code === "KeyE" && !treeLetter.hidden) treeLetter.click();
   if (e.code === "KeyE" && action.hidden) {
     if (!get("#vaso-entry").hidden) get("#vaso-entry").click();
     else if (!bookingAlert.hidden) bookingAlert.click();
@@ -751,6 +761,7 @@ async function run() {
         await fadeTo(true);
         rooftop.close();
         saveEvening(4);
+        try { localStorage.setItem("five-stops:experiment", "1"); } catch {}
         completedRestaurant = true;
       } catch {
         if (rooftop.open) rooftop.close();
@@ -1039,6 +1050,8 @@ async function run() {
   function showLetter() {
     release();
     letter.showModal();
+    awaitingLetter = false;
+    document.body.classList.remove("finale-locked");
     get("#letter-text").scrollTop = 0;
   }
   treeLetter.onclick = showLetter;
@@ -1051,6 +1064,7 @@ async function run() {
     button.title = city.name;
     button.onclick = () => {
       letter.close();
+      get("#back").hidden = get("#close").hidden = false;
       showCard(city, city.message);
       setDestination(route.indexOf(city));
       returnAlbum.hidden = false;
@@ -1125,6 +1139,7 @@ async function run() {
       localStorage.removeItem("five-stops:evening");
       localStorage.removeItem("five-stops:god");
       localStorage.removeItem("five-stops:home");
+      localStorage.removeItem("five-stops:experiment");
       localStorage.removeItem("five-stops:stop");
     } catch {}
     count();
@@ -1173,6 +1188,8 @@ async function run() {
     speech.classList.remove("memory");
     stopCityAudio();
     videoCall.reset();
+    awaitingLetter = false;
+    document.body.classList.remove("finale-locked");
     stage = home ? 1 : 0;
     speech.disabled = home;
     speech.title = home ? "" : "Пропустить реплику";
@@ -1490,6 +1507,8 @@ async function run() {
       walkingHome = false;
       resting = true;
       stage = 5;
+      release();
+      document.body.classList.add("finale-locked");
       videoCall.ring();
     }
     if (x === end) walkingHome = false;
@@ -1639,6 +1658,9 @@ async function run() {
         marker.hidden ||= guideAway || Boolean(tourLines.length) || Math.abs(stops[i].near - x) > 80;
       }
       const galleryPoint = point.name === "Витрина галереи";
+      if (galleryPoint || (touring && point.name !== magazine.name)) {
+        marker.classList.toggle("near", Math.abs(point.x - pos.heroX) < 140 * pos.scale);
+      }
       const margin = galleryPoint ? marker.offsetWidth / 2 + 8 : 0;
       marker.style.left = Math.max(margin, Math.min(innerWidth - margin, point.x)) + "px";
       marker.style.top = point.y + "px";
@@ -1681,18 +1703,20 @@ async function run() {
     door.style.width = (chinatown ? entryWidth : Math.max(entryWidth, innerHeight * 350 / 450)) + "px";
     door.style.height = (chinatown ? venue.height : hotel.height + 315 - hotel.bottom) / 450 * 100 + "%";
     const cardMargin = Math.max(27, innerHeight * 0.0425) + 4;
-    walkOn.hidden = !resting;
+    const locked = document.body.classList.contains("finale-locked");
+    walkOn.hidden = !resting || locked;
     walkOn.style.left = Math.max(90, Math.min(innerWidth - 90, pos.heroX)) + "px";
-    treeLetter.hidden = stage < 5 || pos.letterX < 24 || pos.letterX > innerWidth - 24;
-    treeLetter.style.left = pos.letterX + "px";
-    positionCharms(stage === 5, pos.treeX, pos.scale);
-    const afterShopping = inBeijing && beijingWalk.purchased;
+    const letterMargin = treeLetter.offsetWidth / 2 + 8;
+    treeLetter.hidden = stage < 5 || (locked && !awaitingLetter) ||
+      (!resting && (pos.letterX < 24 || pos.letterX > innerWidth - 24));
+    treeLetter.style.left = Math.max(letterMargin, Math.min(innerWidth - letterMargin, pos.letterX)) + "px";
+    positionCharms(stage === 5 && !locked, pos.treeX, pos.scale);
     const atEnd = x >= end - 36;
     const cardRight = innerWidth - cardMargin;
-    const keepCardVisible = afterShopping || atEnd;
+    const keepCardVisible = atEnd;
     action.hidden = (inVienna && (cafe.seated || Boolean(tourLines.length))) || (touring && modalOpen) ||
       (patriki && ticketPending()) ||
-      (inBeijing && (paused || (!afterShopping && !atEnd && !beijingWalk.ready))) ||
+      (inBeijing && (paused || !beijingWalk.ready)) ||
       inBangkok || pendingDestination >= 0 ||
       (stage > 0 && x < end) || (!keepCardVisible && pos.cardX > cardRight);
     if (!finished || index !== 0) {

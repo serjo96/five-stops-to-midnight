@@ -14,6 +14,11 @@ export const dresses = (["taupe", "slate", "olive"] as const).map(id => ({
   ...outfits[id],
 }));
 
+export function highlightWardrobe() {
+  select.classList.remove("reminder");
+  requestAnimationFrame(() => select.classList.add("reminder"));
+}
+
 export function ownsOutfit(id: Outfit) {
   return images.has(id);
 }

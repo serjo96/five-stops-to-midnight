@@ -1,4 +1,4 @@
-import { dresses, ownsOutfit, unlockOutfit } from "./wardrobe";
+import { dresses, highlightWardrobe, ownsOutfit, unlockOutfit } from "./wardrobe";
 
 const lines = {
   impression: "Я вообще не ожидала, что Пекин настолько крутой",
@@ -21,7 +21,6 @@ export class BeijingWalk {
   private readonly button = document.querySelector<HTMLButtonElement>("#boutique")!;
   private readonly dialog = document.querySelector<HTMLDialogElement>("#window-display")!;
   phrase = "";
-  purchased = false;
   near = false;
 
   constructor(release: () => void) {
@@ -49,7 +48,7 @@ export class BeijingWalk {
     });
     const purchase = (items: typeof dresses) => {
       for (const item of items) unlockOutfit(item.id);
-      this.purchased = true;
+      highlightWardrobe();
       this.response = items.length === 1 ? lines.one : lines.all;
       this.dialog.close();
     };
@@ -96,14 +95,13 @@ export class BeijingWalk {
   }
 
   get ready() {
-    return (this.purchased || this.shown.has("impression")) && !this.phrase && !this.response && !this.open;
+    return this.shown.has("impression") && !this.phrase && !this.response && !this.open;
   }
 
   reset() {
     this.dialog.close();
     this.button.hidden = true;
     this.shown.clear();
-    this.purchased = false;
     this.near = false;
     this.remaining = this.gap = 0;
     this.phrase = this.response = "";
@@ -133,7 +131,6 @@ export class BeijingWalk {
     this.remaining = Math.max(0, this.remaining - dt);
     if (this.remaining > 0) return;
     this.phrase = "";
-    if (this.purchased) return;
     this.gap = Math.max(0, this.gap - dt);
     if (this.gap > 0) return;
 

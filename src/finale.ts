@@ -37,7 +37,7 @@ const lines = [
 ];
 const wheelLine = lines.length - 1;
 const resultLine = lines.length;
-export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElement, openWheel: () => void) {
+export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElement, openWheel: () => void, onComplete: () => void) {
   const incoming = document.querySelector<HTMLButtonElement>("#incoming")!;
   const phone = document.querySelector<HTMLDialogElement>("#video-call")!;
   let country = "";
@@ -59,7 +59,9 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
     speech.hidden = !memory.hidden;
     speech.textContent = line === resultLine
       ? country + "! Ну что, Даша, готова к новым приключениям?"
-      : lines[line];
+      : line === 0 && !localStorage.getItem("five-stops:experiment")
+        ? "Ну что, Даша, как тебе наше путешествие?"
+        : lines[line];
     next.textContent = line === resultLine ? "Завершить звонок" : line === wheelLine ? "К колесу" : "Дальше";
     if (!phone.open) phone.showModal();
   }
@@ -83,10 +85,14 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
     } else {
       pending = false;
       phone.close();
+      onComplete();
     }
   };
   phone.onclose = () => {
-    if (pending && !waiting && !phone.open) incoming.hidden = false;
+    if (pending && !waiting && !phone.open) {
+      incoming.hidden = false;
+      incoming.focus();
+    }
   };
   let returnTimer: number | undefined;
   wheel.onclose = () => {
@@ -102,6 +108,7 @@ export function createVideoCall(wheel: HTMLDialogElement, spin: HTMLButtonElemen
     ring() {
       pending = true;
       incoming.hidden = false;
+      incoming.focus();
       playSound("phone", 0.72);
     },
     selected(destination: string) {
