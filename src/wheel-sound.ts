@@ -368,15 +368,26 @@ export async function playCharm(file: string, seconds: number, button: HTMLButto
 let snowfallGain: AudioParam | undefined;
 let activeTracks = 0;
 const snowfallFade = 6;
+let snowfallTime = 0;
+let snowfallStall = 0;
 
-export function snowfallWalk(distance: number, speed: number) {
+export function snowfallWalk(distance: number, speed: number, dt: number) {
   const track = moscowTracks[0];
-  const arrival = (track?.duration || 41) - snowfallFade;
-  const time = track?.currentTime ?? 0;
-  if (time >= arrival && snowfallGain && context) {
+  const duration = track?.duration || 41;
+  const arrival = duration - snowfallFade;
+  // Follow the recording while it advances. A failed or stalled track must
+  // not hold the story at the same position indefinitely.
+  if (track && track.currentTime > snowfallTime) {
+    snowfallTime = track.currentTime;
+    snowfallStall = 0;
+  } else if (!track || track.error || (snowfallStall += dt) >= 1) {
+    snowfallTime += dt;
+  }
+  const time = snowfallTime;
+  if (track && time >= arrival && snowfallGain && context) {
     const now = context.currentTime;
     snowfallGain.setValueAtTime(snowfallGain.value, now);
-    snowfallGain.linearRampToValueAtTime(0, now + Math.max(0, track.duration - time));
+    snowfallGain.linearRampToValueAtTime(0, now + Math.max(0, duration - time));
     snowfallGain = undefined;
   }
   const walk = distance / speed / 4;
@@ -387,7 +398,7 @@ export function snowfallWalk(distance: number, speed: number) {
   const pauseLength = departures[leg + 1] - departures[leg] - walk;
   const stop = elapsed >= walk && pauseLength > 0 ? leg : -1;
   const pauseFraction = stop < 0 ? 0 : (elapsed - walk) / pauseLength;
-  return { progress, stop, pauseFraction, finished: track?.ended };
+  return { progress, stop, pauseFraction, finished: track?.ended || time >= duration };
 }
 
 function resumeMoscow() {
@@ -454,6 +465,7 @@ export function stopMoscow() {
   }
   moscowTracks.length = 0;
   snowfallGain = undefined;
+  snowfallTime = snowfallStall = 0;
   activeTracks = 0;
 }
 

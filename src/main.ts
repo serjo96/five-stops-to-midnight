@@ -424,6 +424,10 @@ window.addEventListener("keydown", (e) => {
     get("#boutique").click();
     return;
   }
+  if (e.code === "KeyE" && index === 0 && !finished && action.hidden && !get("#midnight").hidden) {
+    get("#midnight").click();
+    return;
+  }
   if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code))
     held.add(e.code);
   if (e.code === "KeyE" && !table.hidden && action.hidden) table.click();
@@ -471,7 +475,7 @@ async function run() {
   let agentOrigin: number | undefined;
   let companionX: number | undefined;
   bar.addEventListener("close", () => {
-    if (route[index].id !== "bangkok") return;
+    if (route[index].id !== "bangkok" || conversation !== conversations.length) return;
     companionX = x + 52;
     face = 1;
     speech.classList.add("intro");
@@ -626,6 +630,7 @@ async function run() {
   let aside = "";
   let asideUntil = 0;
   let phoneApproach = false;
+  const ticketPending = () => introStep < 4 || phoneApproach;
   let choosingDirection = false;
   let ringAt = 0;
   const speech = get<HTMLButtonElement>("#midnight");
@@ -1076,6 +1081,7 @@ async function run() {
       if (!bangkok) collectCard();
     };
     function collectCard() {
+      if (opening && ticketPending()) return;
       if (beijing && !beijingWalk.ready) return;
       if (bangkok && evening < 4) return;
       if (home) return future.click();
@@ -1197,7 +1203,7 @@ async function run() {
     let memory = "";
     if (stage === 1) {
       const start = route[index].start;
-      const walk = snowfallWalk(midpoint - start, speed);
+      const walk = snowfallWalk(midpoint - start, speed, dt);
       x = start + (midpoint - start) * walk.progress;
       if (walk.stop >= 0) {
         const thoughts = memories[walk.stop];
@@ -1476,6 +1482,7 @@ async function run() {
     const cardRight = innerWidth - cardMargin;
     const keepCardVisible = afterShopping || atEnd;
     action.hidden = (touring && modalOpen) ||
+      (patriki && ticketPending()) ||
       (inBeijing && (paused || (!afterShopping && !atEnd && !beijingWalk.ready))) ||
       inBangkok ||
       (stage > 0 && x < end) || (!keepCardVisible && pos.cardX > cardRight);
