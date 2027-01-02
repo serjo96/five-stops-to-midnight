@@ -1,6 +1,6 @@
 import { drawChinatown, godEntrance, restaurant } from "./chinatown";
 import { freeTable, guestTable, type Cafe } from "./cafe";
-import { outfitFrame } from "./wardrobe";
+import { outfitAction, outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
 import { drawCityLife, drawWatcher, points, type loadCityLife } from "./city-life";
 import { magazine } from "./korea";
@@ -14,14 +14,14 @@ type City = typeof moscow;
 type Art = Record<keyof City["art"], HTMLImageElement>;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
-function tableOutline(seat: HTMLImageElement) {
+function spriteOutline(image: HTMLImageElement, frame: number, count: number, width: number, height: number) {
   const outline = document.createElement("canvas");
-  outline.width = 198;
-  outline.height = 136;
+  outline.width = width + 2;
+  outline.height = height + 2;
   const ctx = outline.getContext("2d")!;
-  // Trace the empty table once at the scene's 2× resolution.
+  const cell = image.width / count;
   for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) {
-    ctx.drawImage(seat, 0, 0, seat.width / 2, seat.height, x, y, 196, 134);
+    ctx.drawImage(image, frame * cell, 0, cell, image.height, x, y, width, height);
   }
   ctx.globalCompositeOperation = "source-in";
   ctx.fillStyle = "#ffe6a5";
@@ -59,14 +59,18 @@ export function createScene(
   pixels.imageSmoothingEnabled = false;
   const beijing = c.id === "beijing";
   const vienna = c.id === "vienna";
-  const outline = vienna && life ? tableOutline(life.seat) : undefined;
+  const outline = vienna && life ? spriteOutline(life.seat, 0, 2, 196, 134) : undefined;
   const riverside = c.id === "pyongyang";
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const winter = c.id === "moscow";
   const spruce = new Image();
   const seated = new Image();
   const souvenirs = new Image();
+  let charmOutlines: HTMLCanvasElement[] = [];
   if (winter) {
+    souvenirs.onload = () => {
+      charmOutlines = treeCharms.map((_, i) => spriteOutline(souvenirs, i, treeCharms.length, 84, 84));
+    };
     spruce.src = "./art/new-year.png";
     seated.src = "./art/winter-seat.webp";
     souvenirs.src = "./art/ornaments.webp";
@@ -381,10 +385,15 @@ export function createScene(
               g.drawImage(outline, p - 49.5, 334.5, 99, 68);
               g.restore();
             }
-            g.drawImage(seat, cafe.seated ? seat.width / 2 : 0, 0, seat.width / 2, seat.height, p - 49, 335, 98, 67);
-            if (cafe.sip && !reducedMotion.matches) {
+            const dressed = cafe.seated && outfitAction("coffee");
+            g.drawImage(seat, cafe.seated && !dressed ? seat.width / 2 : 0, 0, seat.width / 2, seat.height, p - 49, 335, 98, 67);
+            const sipFrame = reducedMotion.matches ? 0 : cafe.sipFrame;
+            if (dressed) {
+              g.drawImage(dressed, sipFrame * 134, 0, 134, 206, p - 52, 336, 46, 72);
+            }
+            if (!dressed && cafe.sip && !reducedMotion.matches) {
               g.drawImage(life.sip, 10, 0, 146, 140, p - 49, 335, 36, 35);
-            } else if (cafe.hasCoffee) {
+            } else if (cafe.hasCoffee && !(dressed && sipFrame)) {
               g.drawImage(a.bench, 117, 196, 31, 22, p - 16, 357, 12, 9);
             }
             if (cafe.hasDessert) {
@@ -494,6 +503,7 @@ export function createScene(
             g.rotate(Math.sin(time * 1.35 + i * 2) * 0.035);
             g.fillStyle = "#e9c679";
             g.fillRect(-0.5, -6, 1, 7);
+            if (charmOutlines[i]) g.drawImage(charmOutlines[i], -21.5, -.5, 43, 43);
             g.drawImage(souvenirs, i * cell, 0, cell, souvenirs.height, -21, 0, 42, 42);
             g.restore();
           });
@@ -598,22 +608,14 @@ export function createScene(
       const width = sheet.width / 4;
       const height = heroHeight * 1.04;
       const size = width * height / sheet.height;
-      g.save();
-      if (outfit) {
-        // Keep the selected outfit and use the hand and cigarette from each pose.
-        drawHero();
-        g.beginPath();
-        g.rect(10, -heroHeight, 24, 42);
-        g.clip();
-      }
-      g.imageSmoothingEnabled = true;
-      g.drawImage(sheet, pose * width, 0, width, sheet.height,
-        -size / 2, -height + 2, size, height);
-      g.restore();
-
-      if (pose === 2) {
-        g.fillStyle = "#ff9b64";
-        g.fillRect(24, -heroHeight + 13, 1.5, 1);
+      const dressed = outfitAction("smoke");
+      if (dressed) {
+        const progress = Math.max(0, Math.min(1, (phase - .15) / .55, (2.1 - phase) / .77));
+        const frame = reducedMotion.matches ? 6 : Math.round(progress * 7);
+        g.drawImage(dressed, frame * 134, 0, 134, 206, -heroWidth / 2, 1 - heroHeight, heroWidth, heroHeight);
+      } else {
+        g.drawImage(sheet, (reducedMotion.matches ? 2 : pose) * width, 0, width, sheet.height,
+          -size / 2, -height + 2, size, height);
       }
       if (phase > 1.33) {
         const age = (phase - 1.33) / 1.07;
@@ -674,7 +676,7 @@ export function createScene(
         { x: stops[4].near - left, y: 270, width: 48, height: 72 },
         { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
-        { name: "Витрина галереи", x: 645 - sx, y: 231 },
+        { name: "Витрина галереи", x: 690 - left, y: 231 },
         { name: poster, x: posterX - sx, y: posterY },
       ].map(point => ({ ...point, width: 42, height: 42 })) : [];
     return {

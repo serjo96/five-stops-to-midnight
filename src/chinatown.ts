@@ -132,6 +132,7 @@ export async function playRestaurant(
   room: HTMLDialogElement,
   reveal: () => Promise<void>,
   onTerrace: () => void,
+  revisit: boolean,
 ) {
   const [
     kitchen,
@@ -419,7 +420,14 @@ export async function playRestaurant(
     }
     g.restore();
   }
-  await new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
+    const exit = room.querySelector<HTMLButtonElement>(".venue-exit")!;
+    exit.hidden = !revisit;
+    exit.onclick = event => {
+      event.stopPropagation();
+      closing = true;
+      resolve(false);
+    };
     let nextLineAt = Infinity;
     function showTerraceLine() {
       const line = terraceLines[page];
@@ -439,7 +447,7 @@ export async function playRestaurant(
         closing = true;
         handoff = age;
         caption.hidden = true;
-        window.setTimeout(resolve, reduced ? 100 : 1350);
+        window.setTimeout(() => resolve(true), reduced ? 100 : 1350);
       }
     }
     room.onclick = (event) => {

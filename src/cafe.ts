@@ -171,6 +171,10 @@ export function createCafe(dialog: HTMLDialogElement, speak: (lines: string[], d
     get seated() {
       return state !== "walking";
     },
+    get sipFrame() {
+      const phase = servedTime % 6 - 1.8;
+      return hasCoffee ? Math.max(0, Math.min(7, Math.floor(Math.min(phase, 1.8 - phase) * 12))) : 0;
+    },
     get sip() {
       return hasCoffee && servedTime % 6 > 1.8 && servedTime % 6 < 3.6;
     },

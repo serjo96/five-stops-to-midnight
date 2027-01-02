@@ -86,6 +86,7 @@ const pause = (ms: number) =>
 export async function playGodBar(
   room: HTMLDialogElement,
   reveal: () => Promise<void>,
+  revisit: boolean,
 ) {
   const [interior, palm] = await Promise.all(
     ["god-counter", "god-palm"].map(
@@ -182,9 +183,10 @@ export async function playGodBar(
     while (true) {
       say(["Бармен", "Какой коктейль вам показать?"]);
       const selected = await choose(
-        [...cocktails.map((c) => c.label), advice],
+        [...cocktails.map((c) => c.label), advice, ...(revisit ? ["← На улицу"] : [])],
         true,
       );
+      if (selected > cocktails.length) return;
       if (!explained) {
         await talk([["Бармен", concept]]);
         explained = true;

@@ -119,7 +119,6 @@ export function createVaso(
   const approachDuration = 2.4;
   const approachStart = partyLength - approachDuration - 1.4;
   let showCompleted = false;
-  let introductionsCompleted = false;
 
   async function load() {
     await Promise.all(
@@ -242,7 +241,7 @@ export function createVaso(
     }
   }
   exit.onclick = () => {
-    if (showCompleted && !exit.disabled) leave(false);
+    if (!exit.hidden && !exit.disabled) leave(false);
   };
   room.oncancel = (e) => {
     e.preventDefault();
@@ -569,7 +568,7 @@ export function createVaso(
     } else if (mode === "pause" && age >= 3.6) {
       exit.disabled = false;
       speak(invitation, () => {
-        met = introductionsCompleted = true;
+        met = true;
         unlock();
         menu();
       });
@@ -580,7 +579,6 @@ export function createVaso(
     } else if (mode === "party" && age >= partyLength && !vasoPartyPlaying()) {
       showCompleted = true;
       exit.disabled = false;
-      exit.hidden = false;
       vasoParty(false);
       if (celebrated) menu();
       else {
@@ -620,27 +618,25 @@ export function createVaso(
     }
     requestAnimationFrame(tick);
   }
-  function enter() {
+  function enter(revisit: boolean) {
+    showCompleted = revisit;
     x = 90;
     face = 1;
     negroniOrders = 0;
     sitting = served = met = celebrated = offerRead = false;
     center = 150;
     zoom = 1;
-    exit.hidden = exit.disabled = !showCompleted;
+    exit.hidden = exit.disabled = !revisit;
     time = steps = 0;
     canvas.width = Math.min(1600, innerWidth);
     canvas.height = Math.round((canvas.width * innerHeight) / innerWidth);
     previous = performance.now();
     if (showCompleted) {
-      met = introductionsCompleted;
+      met = true;
       celebrated = offerRead = true;
     }
     walk();
     requestAnimationFrame(tick);
   }
-  function reset() {
-    showCompleted = introductionsCompleted = false;
-  }
-  return { load, enter, reset };
+  return { load, enter };
 }

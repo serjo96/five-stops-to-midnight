@@ -32,7 +32,7 @@
       <canvas aria-label="Зал VASO"></canvas>
       <div class="vaso-title">VASO <small>Spanish Tapas Bar</small></div>
       <button class="vaso-sound" aria-label="Звук">🔊</button>
-      <button class="vaso-exit">← На улицу</button>
+      <button class="vaso-exit" hidden>← На улицу</button>
       <div class="vaso-controls">
         <p aria-live="polite"></p>
         <div class="vaso-actions"></div>
@@ -125,7 +125,7 @@
       <button aria-label="Влево">←</button
       ><button aria-label="Вправо">→</button>
     </nav>
-    <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть за столик</span></button>
+    <button id="coffee-table" aria-label="Сесть за столик" hidden><span>Сесть</span></button>
     <button id="coffee" hidden></button>
     <dialog id="cafe-menu" aria-label="Венское кафе">
       <div></div>
@@ -237,9 +237,8 @@
         <p><strong>С Новым 2027 годом, Даша! 🥳🥳🥳</strong></p>
       </div>
       <div class="letter-track" aria-hidden="true"><i></i></div></div>
-      <div id="keepsakes" aria-label="Пять собранных открыток"></div>
       <div class="letter-actions">
-        <button id="home-back">Вернуться на набережную</button>
+        <button id="home-back">Вернуться к прогулке</button>
       </div>
     </dialog>
     <dialog id="sequel" aria-label="Трейлер Five Stops to Midnight II">
@@ -278,7 +277,7 @@
             <p>Программист №2 — <b>Codex</b></p>
             <h3>В главных ролях</h3>
             <p class="cast dasha"><span><b>Даша</b> — главная героиня и искательница приключений</span></p>
-            <p class="cast serjo"><span><b>Serjo</b> — чрезмерно квалифицированный экскурсовод</span></p>
+            <p class="cast serjo"><span><b>Serjo</b> — чрезмерно квалифицированный экскурсовод и GPT в реальной жизни, который знает всё обо всём</span></p>
             <p class="cast austrians"><span><b>Австрийцы</b> — международный отдел политологических дискуссий</span></p>
             <p class="cast staff"><span><b>Персонал VASO</b> — департамент Макарены</span></p>
             <p class="cast uni"><span><b>Морской ёж</b> — точно не кошерный персонаж</span></p>
@@ -307,6 +306,7 @@
       <button id="confirm-restart">Начать заново</button>
     </dialog>
     <dialog id="firefly" aria-labelledby="bar-name">
+      <button class="venue-exit" hidden>← На улицу</button>
       <div class="bar-head"><div><small>Sindhorn Kempinski · Бангкок</small><h2 id="bar-name">Firefly Jazz Bar</h2></div></div>
       <div class="bar-pan"><div class="bar-room"><time class="bar-clock" hidden></time>
         <img src="./art/firefly.webp" loading="lazy" alt="Джазовый ансамбль, золото люстры и зелёная тайская картина. Мы вчетвером за изумрудной стойкой." />
@@ -314,6 +314,7 @@
       <div class="bar-foot"><img class="firefly-card" alt="Открытка Бангкока" hidden /><div class="bar-caption" aria-live="polite" tabindex="0"></div><button id="toast" hidden>Поднять бокалы 🥂</button></div>
     </dialog>
     <dialog id="boroski" aria-label="J. Boroski">
+      <button class="venue-exit" hidden>← На улицу</button>
       <div class="bar-pan">
         <div class="bar-room">
           <img src="./art/boroski.webp" loading="lazy" alt="Сергей и Даша за столиком со свечами перед длинной стойкой J. Boroski" />
@@ -329,6 +330,7 @@
     </dialog>
     <dialog id="restaurant" aria-label="Ресторан в Chinatown" tabindex="-1">
       <canvas aria-label="Сергей и Даша в стеклянном лифте"></canvas>
+      <button class="venue-exit" hidden>← На улицу</button>
       <button class="restaurant-sound" aria-label="Звук"></button>
       <button class="restaurant-caption bar-caption" aria-live="polite"><strong></strong><span></span></button>
     </dialog>

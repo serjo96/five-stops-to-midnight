@@ -131,3 +131,6 @@
 @media (prefers-reduced-motion: reduce) {
   #korea .cover, #korea .spread:not([hidden]) { animation: none; }
 }
+
+#korea, #korea * { touch-action: pan-y; }
+#korea { overflow-y: auto; overscroll-behavior: contain; }
