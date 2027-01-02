@@ -99,6 +99,41 @@ button:focus-visible {
   gap: 12px;
   align-items: center;
 }
+#album-tip {
+  position: absolute;
+  top: calc(100% + 26px);
+  right: 0;
+  width: min(310px, 90vw);
+  padding: 12px 14px;
+  color: #ffda90;
+  background: #101633f5;
+  border-radius: 6px;
+  font-size: clamp(14px, 2vw, 16px);
+  line-height: 1.4;
+  pointer-events: none;
+}
+#album-tip::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  right: 32px;
+  width: 18px;
+  height: 24px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 42%, 61% 42%, 61% 100%, 39% 100%, 39% 42%, 0 42%);
+}
+#album:has(+ #album-tip:not([hidden])) {
+  border-color: #ffda90;
+  box-shadow: 0 0 12px #ffda90;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #album:has(+ #album-tip:not([hidden])) {
+    animation: album-pulse 1.15s ease-in-out infinite alternate;
+  }
+  @keyframes album-pulse {
+    to { box-shadow: 0 0 3px #ffda90; }
+  }
+}
 b,
 svg {
   color: #ffda90;
@@ -503,7 +538,6 @@ dialog {
 .letter-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; }
 #home-letter #keepsakes { margin:12px 0; }
 #home-letter #keepsakes img { max-height:64px; }
-#home-letter #restart { margin:0; }
 @media(max-height:520px) {
   #home-letter[open] { padding:8px 14px; }
   #home-letter #letter-heading { margin:6px 0; font-size:14px; }
@@ -527,14 +561,6 @@ dialog {
 #keepsakes img { aspect-ratio:1.25; object-fit:cover; }
 #home-back { color:#fff0ce; }
 
-#future {
-  margin: 4px;
-  border-color: #ffe1a4;
-  color: #ffe1a4;
-  font: 12px "Press Start 2P";
-  padding: 12px 14px;
-  box-shadow: 0 0 15px #ffbc5966;
-}
 #journey {
   width: min(96vw, 680px);
   background: #171933;
@@ -641,9 +667,8 @@ dialog {
   #journey h2 { margin: 12px 22px 8px; }
 }
 
-#future { vertical-align: middle; }
 #home-back { vertical-align: middle; }
-#restart, #album-restart {
+#album-restart {
   display: block;
   margin: 12px auto 0;
   color: #663347;
@@ -1322,7 +1347,8 @@ body.agent { background: #070811; }
   .breath { opacity: 0; }
 }
 
-.finale-locked :is(nav, #album, #wardrobe, #action, #walk-on, #charms) {
+.finale-locked :is(nav, #album, #wardrobe, #action),
+.finale-locked:not(.at-bench) :is(#walk-on, #charms) {
   display: none;
 }
 #tree-letter, #walk-on {
@@ -1400,19 +1426,23 @@ body.agent { background: #070811; }
   box-shadow: none;
   touch-action: manipulation;
 }
-#charms button:is(.playing, :focus-visible, :active) {
-  background: radial-gradient(#ffe9a444, transparent 72%);
-  box-shadow: 0 0 12px #ffdf80aa;
+#charms button:focus-visible {
+  outline: 2px solid #ffdf80;
 }
 #incoming {
   position: fixed;
-  top: max(14dvh, 74px);
+  top: 60%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -100%);
   width: max-content;
   max-width: 94vw;
   font-size: clamp(12px, 2.6vw, 16px);
   border-color: #ffd58c;
+}
+#incoming span {
+  display: inline-block;
+  filter: brightness(0) invert(1);
+  animation: phone-buzz 1.9s ease-in-out infinite;
 }
 #video-call {
   padding: 0;
@@ -1440,15 +1470,92 @@ body.agent { background: #070811; }
 }
 #video-call p { line-height: 1.4; }
 #video-call button { border-color: #ffd58c; }
-#action span {
-  position: absolute;
-  bottom: 110%;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 12px "Press Start 2P";
-  text-shadow: 2px 2px #34213e;
+.homecoming #action {
+  width: 140px;
+  height: 80px;
+  top: min(84%, 100dvh - 100px);
 }
-
+.homecoming #action img { display: none; }
+.homecoming #action span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: radial-gradient(ellipse, #302545, #11152a);
+  color: #ffda83;
+  font: 17px "Press Start 2P";
+  border: 4px double #d5a866;
+  box-shadow: 0 2px #433049, 0 0 16px #ffbe55aa;
+  transform: rotate(-8deg);
+}
+.homecoming #action:is(:hover, :focus-visible) span {
+  outline: 2px solid #fff;
+  box-shadow: 0 0 22px #ffd770;
+}
+.homecoming #midnight { text-wrap: balance; }
+.at-bench #walk-on {
+  top: auto;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+#charms button:is(:hover, .playing) {
+  box-shadow: none;
+  filter: none;
+}
+#charms button:is(:hover, .playing)::after { display: none; }
+#home-back {
+  background: #4a2639;
+  border-color: #965b4f;
+  padding: 12px 18px;
+}
+#home-back:is(:hover, :focus-visible) { background: #73394d; }
+#video-call:not(.revealed) .portrait {
+  background: radial-gradient(ellipse at bottom, #544757, #0a0e1a 76%);
+}
+#video-call:not(.revealed) .portrait img {
+  filter: brightness(0) drop-shadow(0 0 5px #8a7377);
+}
+#video-call:not(.revealed) .portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#03061277 0 2px, transparent 2px 4px);
+}
+#video-call .call-memory {
+  overflow-y: auto;
+  min-height: 0;
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#video-call .call-memory figure { margin: 8px auto; padding-bottom: 10px; }
+#video-call .call-memory * { touch-action: pan-y; }
+@media (prefers-reduced-motion: no-preference) {
+  .homecoming #action span { animation: float-card 2.4s ease-in-out infinite; }
+  #video-call:not(.revealed) .portrait img { animation: signal 4s steps(1) infinite; }
+}
+@keyframes signal {
+  30%, 77% { transform: translateX(2px) skewX(-2deg); opacity: .75; }
+  32%, 79% { transform: none; opacity: 1; }
+}
+@media (max-height: 520px) {
+  #video-call .phone-body {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 8px 16px;
+    padding: 14px;
+    height: min(92dvh, 370px);
+  }
+  #video-call .phone-title { grid-column: 1 / -1; }
+  #video-call .portrait { grid-row: 2 / 4; margin: 0; }
+  #video-call p { margin: auto 0; overflow-y: auto; }
+  #video-call .call-memory { grid-column: 1 / -1; }
+  #video-call .call-memory figure { width: 95%; }
+  #video-call .call-memory img { max-height: 14dvh; }
+  #video-call .phone-body button { grid-column: 2; }
+}
 #booking-alert {
   position: fixed;
   margin: 0;
@@ -1491,7 +1598,7 @@ body.agent { background: #070811; }
   8%, 16% { transform: translateX(2px) rotate(12deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #booking-alert svg { animation: none; }
+  #booking-alert svg, #incoming span { animation: none; }
 }
 #booking-phone {
   width: fit-content;
@@ -2294,22 +2401,38 @@ body.agent { background: #070811; }
   bottom: 115%;
   max-width: 46vw;
 }
-[data-city="pyongyang"] [data-point]:not([data-magazine])::after {
-  display: none;
+[data-city="pyongyang"] [data-point][data-landmark] {
+  width: max-content;
+  max-width: min(150px, 39vw);
+  min-height: 0;
+  transform: translate(-50%, calc(-100% + 10px));
+  background: #302035ed;
+  color: #fff2d7;
+  border: 1px solid #ffda9099;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 6px 9px;
+  text-wrap: balance;
 }
-[data-city="pyongyang"] [data-point]:not([data-magazine])::before {
-  content: "!";
-  background: #ded6c8;
+[data-city="pyongyang"] [data-point][data-landmark]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  transform: none;
+  padding: 0;
+  background: transparent;
+  border: 5px solid transparent;
+  border-top-color: #ffda90;
 }
-[data-city="pyongyang"] [data-point]:not([data-magazine]).near::before {
-  background: #ffdc92;
+[data-city="pyongyang"] [data-point][data-landmark].near {
+  border-color: #ffda90;
+  background: #47304a;
 }
 [data-city="pyongyang"] [data-point]:disabled {
   opacity: 1;
   pointer-events: none;
-}
-[data-city="pyongyang"] [data-point]:not([data-magazine]):is(:focus-visible,:hover)::after {
-  display: block;
 }
 @keyframes glint {
   0%, 70%, 100% { filter: none; }
@@ -2318,7 +2441,7 @@ body.agent { background: #070811; }
 @media (prefers-reduced-motion: no-preference) {
   #coffee-table span, #coffee, #boutique,
   [data-city="vienna"] [data-point].near::before,
-  [data-city="pyongyang"] [data-point].near::before {
+  [data-city="pyongyang"] [data-landmark].near {
     animation: glint 4s ease-in-out infinite;
   }
   #wardrobe.reminder, #tour-actions button {
@@ -2447,8 +2570,6 @@ body.agent #sound { margin-left: auto; }
 #letter-text::-webkit-scrollbar { display: none; }
 .letter-track { position: relative; width: 7px; background: #dfc7a4; border-radius: 6px; }
 .letter-track i { position: absolute; width: 100%; background: #865638; border-radius: inherit; }
-#trailer-start { background: #4a2639; color: #fff3d9; border-color: #965b4f; }
-#trailer-start:is(:hover, :focus-visible) { background: #73394d; }
 #charms button::after {
   content: "";
   position: absolute;
@@ -2499,4 +2620,58 @@ body.agent #sound { margin-left: auto; }
   #postcard h2 { margin-bottom: 4px; }
   #postcard #back { padding: 6px 10px; font-size: 13px; }
   #postcard p { margin: 5px 0; }
+}
+
+#offline:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#offline-line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  white-space: normal;
+}
+#offline-line span {
+  flex: none;
+  padding: 8px;
+}
+.no-network {
+  display: flex;
+  gap: 9px;
+  margin-left: 6px;
+  position: relative;
+  flex-shrink: 0;
+}
+.no-network i {
+  position: relative;
+  width: 20px;
+  height: 18px;
+
+}
+.no-network i:first-child {
+  background: radial-gradient(circle at 50% 95%, currentColor 2px, transparent 3px),
+    repeating-radial-gradient(circle at 50% 95%, transparent 0 4px, currentColor 4px 6px);
+  mask: conic-gradient(from 310deg at 50% 95%, black 100deg, transparent 0);
+}
+.no-network i:last-child {
+  background: currentColor;
+  clip-path: polygon(0 100%,0 75%,15% 75%,15% 100%,28% 100%,28% 53%,43% 53%,43% 100%,56% 100%,56% 30%,71% 30%,71% 100%,84% 100%,84% 5%,100% 5%,100% 100%);
+}
+.no-network::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(45deg, transparent 45%, #ff7463 46% 54%, transparent 55%) left / 20px 100% no-repeat,
+    linear-gradient(45deg, transparent 45%, #ff7463 46% 54%, transparent 55%) right / 20px 100% no-repeat;
+}
+[data-city="pyongyang"] [data-point="Башня идей чучхе"]::after {
+  display: none;
 }

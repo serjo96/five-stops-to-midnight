@@ -3,6 +3,64 @@ export const welcome = [
   "Даша: Отлично! У меня уже есть несколько вопросов.",
 ];
 
+export const greetingStop = 620;
+export const localGreeting = [
+  "Местный житель: Здравствуйте! Вы… откуда?",
+  "Даша: Из России. А вы говорите по-русски?",
+  "Местный житель: Немного. Из России? Вот это здорово!",
+  "Местный житель: Мы вас очень любим! Вы же наши братья!",
+  "Даша: Спасибо! А я всё думала, как бы с вами разговориться.",
+  "Местный житель: А я с вами! Вот и поговорили.",
+  "Даша (про себя): Никогда бы не подумала… Я уже и забыла, каково это, когда тебе рады, потому что ты из России.",
+];
+
+export class LocalGreeting {
+  private phase: "waiting" | "approaching" | "talking" | "leaving" | "done" = "waiting";
+  private readonly meetingX = greetingStop - 68;
+  x = 410;
+
+
+  get active() {
+    return this.phase === "approaching" || this.phase === "talking";
+  }
+
+  get visible() {
+    return this.phase !== "done";
+  }
+
+  get direction() {
+    return this.phase === "leaving" ? -1 : 1;
+  }
+
+  get walking() {
+    return this.phase === "approaching" || this.phase === "leaving";
+  }
+
+  begin() {
+    if (this.phase !== "waiting") return false;
+    this.phase = "approaching";
+    return true;
+  }
+
+  update(dt: number) {
+    if (this.phase === "approaching") {
+      this.x = approach(this.x, this.meetingX, 112 * dt);
+      if (this.x === this.meetingX) {
+        this.phase = "talking";
+        return true;
+      }
+    } else if (this.phase === "leaving") {
+      this.x -= 92 * dt;
+      if (this.x < -30) this.phase = "done";
+    }
+    return false;
+  }
+
+  leave() {
+    this.phase = "leaving";
+  }
+}
+
 export const farewell = [
   "Гид: На этом наша экскурсия подходит к концу. Надеюсь, вам было интересно познакомиться с нашим городом.",
   "Гид: Ну что, какие у вас впечатления от нашей страны?",
@@ -24,7 +82,8 @@ export const secondGuideThought = "Даша (про себя): Какой-то �
 export const phoneLines = [
   "Даша: Интересно, как здесь вообще люди знакомятся?",
   "Гид: У нас есть собственные приложения. В том числе для знакомств.",
-  "Даша: Вот это уже интересно.",
+  "Даша: Может, и мне попробовать?",
+  "Даша (про себя): Конечно же, в рамках журналистского расследования.",
 ];
 export const kitchenLines = [
   "Даша: А корейцы, которые возвращаются из других стран, рассказывают друзьям о том, что там видели?",
@@ -112,8 +171,8 @@ export function groupPosition(time: number) {
 }
 
 export const ashBinX = 852;
-const smokingSpot = ashBinX + 27;
-const smokingDuration = 3.6;
+const smokingSpot = ashBinX + 46;
+const smokingDuration = 4.8;
 
 export class SmokeWalk {
   private phase: "crowd" | "approach" | "out" | "smoke" | "back" | "return" = "crowd";
@@ -121,6 +180,7 @@ export class SmokeWalk {
   private home = 0;
   private direction = 1;
   private destination = smokingSpot;
+  private gap = 90;
   private reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   tourTime = 0;
   x = 610;
@@ -141,25 +201,32 @@ export class SmokeWalk {
     if (this.active) return;
     this.start = heroX;
     this.home = this.x;
-    this.destination = Math.abs(heroX - smokingSpot) < 40 ? ashBinX - 27 : smokingSpot;
+    this.destination = Math.abs(heroX - smokingSpot) < 40 ? ashBinX - 65 : smokingSpot;
     this.direction = heroX < this.destination ? 1 : -1;
+    this.gap = this.direction > 0 || this.destination < ashBinX ? 144 : 90;
     this.phase = "approach";
   }
 
-  update(dt: number, heroX: number): number {
+  private followPosition(heroX: number) {
+    const progress = Math.abs(heroX - this.start) / Math.abs(this.destination - this.start);
+    const gap = 48 + (this.gap - 48) * Math.min(1, progress * 2);
+    return Math.max(22, Math.min(1198, heroX - this.direction * gap));
+  }
+
+  update(dt: number, heroX: number, crowdPaused = false): number {
     const previous = this.x;
     if (this.phase === "crowd") {
-      if (!this.reduced) this.tourTime += dt;
+      if (!this.reduced && !crowdPaused) this.tourTime += dt;
       this.x = 610 + groupPosition(this.tourTime);
     } else if (this.phase === "approach") {
-      const target = this.start - this.direction * 52;
+      const target = this.followPosition(this.start);
       this.x = approach(this.x, target, 195 * dt);
       if (this.x === target) this.phase = "out";
     } else if (this.phase === "out" || this.phase === "back") {
       const going = this.phase === "out";
       const target = going ? this.destination : this.start;
       heroX = approach(heroX, target, 145 * dt);
-      this.x = heroX - this.direction * 52;
+      this.x = this.followPosition(heroX);
       if (heroX === target) this.phase = going ? "smoke" : "return";
     } else if (this.phase === "smoke") {
       this.smokingTime += dt;
@@ -172,7 +239,8 @@ export class SmokeWalk {
       if (this.x === this.home) this.phase = "crowd";
     }
     this.moving = this.x !== previous;
-    if (this.moving) this.face = Math.sign(this.x - previous);
+    if (this.phase === "smoke") this.face = this.direction;
+    else if (this.moving) this.face = Math.sign(this.x - previous);
     this.distance += Math.abs(this.x - previous);
     return heroX;
   }

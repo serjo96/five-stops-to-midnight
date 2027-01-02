@@ -2,9 +2,9 @@ import { drawChinatown, godEntrance, restaurant } from "./chinatown";
 import { freeTable, guestTable, type Cafe } from "./cafe";
 import { outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
-import { drawCityLife, points, type loadCityLife } from "./city-life";
+import { drawCityLife, drawWatcher, points, type loadCityLife } from "./city-life";
 import { magazine } from "./korea";
-import { stops, ashBinX, type SmokeWalk } from "./pyongyang";
+import { stops, ashBinX, type LocalGreeting, type SmokeWalk } from "./pyongyang";
 import { playVienna } from "./wheel-sound";
 import { treeCharms } from "./finale";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
@@ -146,7 +146,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, walk?: SmokeWalk, boutiqueNear = false, chinatown = false, carTime = 0) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, tour?: { walk: SmokeWalk; greeting: LocalGreeting }, boutiqueNear = false, chinatown = false, carTime = 0) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -340,22 +340,22 @@ export function createScene(
     g.translate(-left, 0);
     let passingCar: number | undefined;
     let tramX = 0;
+    const walk = tour?.walk;
     const guideX = walk?.guideX ?? x + 62;
     if (riverside) {
-      if (life) drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, walk });
-      light(ashBinX, 390, 17, 4, "#17132dc0");
-      g.fillStyle = "#222535";
-      g.fillRect(ashBinX - 10, 363, 20, 27);
-      g.fillStyle = "#556170";
-      g.fillRect(ashBinX - 8, 365, 15, 22);
-      g.fillStyle = "#95a4ac";
-      g.fillRect(ashBinX - 7, 366, 2, 20);
-      g.fillRect(ashBinX - 11, 360, 22, 4);
-      g.fillStyle = "#181a24";
-      g.fillRect(ashBinX - 7, 360, 14, 2);
-      for (const p of c.lamps) {
-        light(p, 385, 33, 6, "#30253a99");
-        prop(a.lamp, p, 385, 143);
+      if (life) {
+        const bin = life["riverside-bin"];
+        drawCityLife(g, life, cityTime, left, W, light, undefined, {
+          x: guideX, face, steps, walk, greeting: tour?.greeting,
+          drawStreetProps() {
+            light(ashBinX, 390, 17, 4, "#17132dc0");
+            prop(bin, ashBinX, 390, 34);
+            for (const p of c.lamps) {
+              light(p, 385, 33, 6, "#30253a99");
+              prop(a.lamp, p, 385, 143);
+            }
+          },
+        });
       }
     } else if (vienna) {
       tramTime += dt;
@@ -453,7 +453,7 @@ export function createScene(
       }
       for (const p of home ? finale.benches : c.benches) {
         light(p, 395, 76, 9, "#171341bb");
-        prop(a.bench, p, 398, p === finale.bench ? 88 : 58);
+        prop(a.bench, p, 398, p === finale.bench ? 70 : 58);
       }
       for (const p of home ? finale.lamps : c.lamps) {
         light(p, 395, 94, 22, "#ffca7088");
@@ -584,48 +584,56 @@ export function createScene(
         size, size, -size * scale / 2, -sole * scale, size * scale, size * scale);
       g.restore();
     }
+    if (walk && life) {
+      light(walk.x, 404, 18, 4, "#15132dc0");
+      drawWatcher(g, life["riverside-watcher"], walk);
+    }
     if (!cafe.seated) light(x, y + 1, heroWidth * 0.47, 5, "#171437d9");
     g.translate(Math.round(x * 2) / 2, y);
     g.scale(face, 1);
-    if (resting && seated.naturalWidth) {
-      prop(seated, 9, -4, 88);
+    if (walk?.smokingTime && life) {
+      const sheet = life["riverside-smoke"];
+      const phase = walk.smokingTime % 2.4;
+      const pose = phase < 0.35 ? 0 : phase < 0.62 ? 1 : phase < 1.33 ? 2 : phase < 2.15 ? 3 : 0;
+      const width = sheet.width / 4;
+      const height = heroHeight * 1.04;
+      const size = width * height / sheet.height;
+      g.save();
+      if (outfit) {
+        // Keep the selected outfit and use the hand and cigarette from each pose.
+        drawHero();
+        g.beginPath();
+        g.rect(10, -heroHeight, 24, 42);
+        g.clip();
+      }
+      g.imageSmoothingEnabled = true;
+      g.drawImage(sheet, pose * width, 0, width, sheet.height,
+        -size / 2, -height + 2, size, height);
+      g.restore();
+
+      if (pose === 2) {
+        g.fillStyle = "#ff9b64";
+        g.fillRect(24, -heroHeight + 13, 1.5, 1);
+      }
+      if (phase > 1.33) {
+        const age = (phase - 1.33) / 1.07;
+        for (let i = 0; i < 5; i++) {
+          const drift = age - i * 0.08;
+          if (drift <= 0) continue;
+          g.globalAlpha = 0.48 * (1 - age);
+          light(12 + drift * 38, -heroHeight + 13 - drift * 19 + Math.sin(drift * 8) * 3,
+            5 + drift * 9, 4 + drift * 7, "#f4efff");
+        }
+      }
+    } else if (resting && seated.naturalWidth) {
+      prop(seated, 9, 0, 94);
     } else if (!cafe.seated && !agent?.active) drawHero();
-    if (walk?.smokingTime) {
-      const phase = walk.smokingTime % 1.8;
-      const raise = Math.min(1, phase / 0.4, Math.max(0, (1.4 - phase) / 0.45));
-      const handY = Math.round(-heroHeight + 45 - raise * 27);
-      const handX = Math.round(21 - raise * 12);
-      g.strokeStyle = "#2e1f35";
-      g.lineWidth = 7;
-      g.beginPath();
-      g.moveTo(12, -heroHeight + 36);
-      g.lineTo(19, -heroHeight + 48);
-      g.lineTo(handX, handY);
-      g.stroke();
-      g.fillStyle = "#f7d3aa";
-      g.fillRect(handX - 2, handY - 3, 6, 6);
-      g.fillStyle = "#fff5db";
-      g.fillRect(handX + 3, handY - 2, 10, 2);
-      g.fillStyle = "#ff8042";
-      g.fillRect(handX + 12, handY - 2, 2, 2);
-      for (let i = 0; i < 5; i++) {
-        const age = (phase + i / 5) % 1;
-        g.globalAlpha = 0.65 * (1 - age);
-        light(handX + 14 + Math.sin(age * 6) * 5, handY - 3 - age * 36, 4 + age * 6, 5, "#eee4ef");
-      }
-      g.globalAlpha = 1;
-      if (phase > 0.9) {
-        const puff = (phase - 0.9) / 0.9;
-        g.globalAlpha = 0.7 * (1 - puff);
-        light(10 + puff * 28, -heroHeight + 17 - puff * 12, 6 + puff * 12, 5 + puff * 6, "#fff5ee");
-      }
-    }
     if (winter && !steps && !reducedMotion.matches) {
       // The exhale starts at the highest point of the breathing cycle.
       const age = (idleTime * 2.3 - Math.PI) / Math.PI;
       const phase = age % 2;
       if (phase > 0 && phase < 1) {
-        const mouthY = 1 - (resting ? 92 : heroHeight) + 15 - lift;
+        const mouthY = 1 - (resting ? 94 : heroHeight) + 15 - lift;
         for (const delay of [0, 0.12, 0.24]) {
           const progress = phase - delay;
           if (progress <= 0) continue;
@@ -659,11 +667,11 @@ export function createScene(
     const hotspots = beijing
       ? points.beijing.map(point => ({ ...point, x: point.x - sx }))
       : riverside ? [
-        { x: 365 - left, y: 324, width: 125, height: 88 },
-        { x: 415 - shift, y: 177, width: 98, height: 148 },
+        { x: 365 - left, y: 282, width: 125, height: 88 },
+        { x: 415 - shift, y: 94, width: 98, height: 148 },
         { x: 550 - shift, y: 282, width: 120, height: 56 },
-        { x: 700 - shift, y: 175, width: 70, height: 220 },
-        { x: stops[4].near - left, y: 308, width: 48, height: 72 },
+        { x: 700 - shift, y: 252, width: 70, height: 220 },
+        { x: stops[4].near - left, y: 270, width: 48, height: 72 },
         { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
         { name: "Витрина галереи", x: 645 - sx, y: 231 },
@@ -671,6 +679,7 @@ export function createScene(
       ].map(point => ({ ...point, width: 42, height: 42 })) : [];
     return {
       guideX: toScreen(guideX),
+      localX: toScreen(tour?.greeting.x ?? x),
       guideTop: 321 * scale,
       points: hotspots.map(point => ({
         ...point,
@@ -682,7 +691,9 @@ export function createScene(
       passingCar,
       tableX: toScreen(freeTable),
       heroX: toScreen(x),
-      heroTop: (y - heroHeight) * scale,
+      heroTop: (cafe.seated ? 335 : y - (resting ? 94 : heroHeight)) * scale,
+      waiterX: toScreen(Math.round(cafe.waiterX) - (cafe.serving && cafe.pose === 2 ? 12 : 0)),
+      waiterTop: (405 - (cafe.serving ? 82 : 80)) * scale,
       companionX: toScreen(companionX ?? x),
       cardX: toScreen(width - 38),
       letterX: toScreen(finale.letter),

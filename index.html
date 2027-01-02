@@ -44,7 +44,9 @@
     <section id="phone" aria-label="Телефон героини" hidden>
       <div class="phone-body">
         <div id="offline" hidden>
-          <div class="phone-title">Нет подключения к интернету</div>
+          <div class="phone-title">Нет подключения к интернету
+            <span class="no-network" aria-label="Нет Wi-Fi и мобильной сети"><i></i><i></i></span>
+          </div>
           <button id="offline-line" type="button" aria-live="polite"></button>
         </div>
         <div class="phone-title">ChatGPT</div>
@@ -114,6 +116,9 @@
           <path d="M1 1H23V17H1Z M2 3L12 10 22 3" /></svg
         ><span>Открытки</span><b></b>
       </button>
+      <div id="album-tip" role="status" hidden>
+        Нажми на «Открытки». Здесь всегда можно дописать своё воспоминание.
+      </div>
     </header>
     <div id="hint"><kbd>←</kbd><kbd>→</kbd> Идти</div>
     <nav>
@@ -128,7 +133,7 @@
     </dialog>
     <button id="tree-letter" aria-label="Прочитать новогоднее письмо" hidden></button>
     <div id="charms" hidden></div>
-    <button id="incoming" hidden>📞 Неизвестный абонент · Ответить</button>
+    <button id="incoming" hidden><span aria-hidden="true">📞</span> Неизвестный абонент · Ответить</button>
     <dialog id="video-call" aria-labelledby="caller">
       <div class="phone-body">
         <div class="phone-title" id="caller">Неизвестный абонент</div>
@@ -167,7 +172,7 @@
         <button type="button" id="leave-shop">Выйти</button>
       </div>
     </dialog>
-    <button id="walk-on" hidden>Идти дальше →</button>
+    <button id="walk-on" hidden>Продолжить прогулку →</button>
 
     <button id="action" aria-label="Открыть открытку" hidden><img alt="" /><span hidden>2027…</span></button>
     <dialog id="journey" aria-labelledby="question">
@@ -234,10 +239,7 @@
       <div class="letter-track" aria-hidden="true"><i></i></div></div>
       <div id="keepsakes" aria-label="Пять собранных открыток"></div>
       <div class="letter-actions">
-        <button id="future" aria-haspopup="dialog">2027…</button>
-        <button id="trailer-start" aria-haspopup="dialog">А что же дальше?</button>
-        <button id="home-back">На набережную</button>
-        <button id="restart">Начать заново</button>
+        <button id="home-back">Вернуться на набережную</button>
       </div>
     </dialog>
     <dialog id="sequel" aria-label="Трейлер Five Stops to Midnight II">
@@ -265,7 +267,7 @@
       <button id="confirm-restart">Начать заново</button>
     </dialog>
     <dialog id="firefly" aria-labelledby="bar-name">
-      <div class="bar-head"><div><small>Sindhorn Kempinski · Бангкок</small><h2 id="bar-name">Firefly Jazz Bar</h2></div><button id="bar-exit">← На улицу</button></div>
+      <div class="bar-head"><div><small>Sindhorn Kempinski · Бангкок</small><h2 id="bar-name">Firefly Jazz Bar</h2></div></div>
       <div class="bar-pan"><div class="bar-room"><time class="bar-clock" hidden></time>
         <img src="./art/firefly.webp" loading="lazy" alt="Джазовый ансамбль, золото люстры и зелёная тайская картина. Мы вчетвером за изумрудной стойкой." />
       </div></div>

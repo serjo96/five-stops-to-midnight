@@ -1,4 +1,4 @@
-import { groupPosition, type SmokeWalk } from "./pyongyang";
+import { groupPosition, type LocalGreeting, type SmokeWalk } from "./pyongyang";
 import type { Cafe } from "./cafe";
 import { rollWheels } from "./wheels";
 import { beijingAnchors, drawPedestrianPose, drawWalkFrame, riversideAnchors, stride, viennaAnchors } from "./pedestrian";
@@ -6,7 +6,7 @@ const assets = {
   patriki: ["patriki-people", "patriki-walk", "luxury", "patriki-cars"],
   vienna: ["terraces", "vienna-people", "seat", "service", "sip"],
   beijing: ["luxury", "people", "walk", "walk-extra", "hotel-entry"],
-  pyongyang: ["transit", "riverside-people", "riverside-walk"],
+  pyongyang: ["transit", "riverside-people", "riverside-walk", "riverside-watcher", "riverside-smoke", "riverside-bin"],
 };
 type Location = keyof typeof assets;
 type Art = Record<string, HTMLImageElement>;
@@ -38,7 +38,7 @@ export function drawCityLife(
   width: number,
   light: (x: number, y: number, w: number, h: number, color: string) => void,
   cafe?: Cafe,
-  guide?: { x: number; face: number; steps: number; walk?: SmokeWalk },
+  guide?: { x: number; face: number; steps: number; walk?: SmokeWalk; greeting?: LocalGreeting; drawStreetProps: () => void },
 ) {
   const visible = (x: number, margin: number) =>
     x + margin >= left && x - margin <= left + width;
@@ -224,6 +224,7 @@ export function drawCityLife(
     g.fillRect(left, 284, width, 1);
     vehicle(3, trolley, 370, 89, true);
     if (guide) {
+      guide.drawStreetProps();
       const { walk } = guide;
       pedestrian(0, walk?.guideX ?? guide.x, 397, 76, guide.face,
         walk?.active ? undefined : guide.steps || undefined);
@@ -235,7 +236,7 @@ export function drawCityLife(
       const local = ((guide?.walk?.tourTime ?? time) + 38 - delay) % 38;
       const direction = local >= 23 ? -1 : 1;
       const distance = groupPosition(local);
-      const moving = distance > 0.8 && distance < 184.2;
+      const moving = distance > 0.8 && distance < 184.2 && !guide?.greeting?.active;
       pedestrian(
         row,
         x + distance,
@@ -245,8 +246,10 @@ export function drawCityLife(
         moving ? (direction > 0 ? distance : 185 - distance) : undefined,
       );
     }
-    if (guide?.walk) drawWatcher(g, guide.walk);
-    pedestrian(3, 1290 - ((time * 15 + 240) % 1360), 394, 72, -1, time * 15 + 240);
+    const local = guide?.greeting;
+    if (local?.visible) {
+      pedestrian(3, local.x, 418, 82, local.direction, local.walking ? local.x : undefined);
+    }
   }
 }
 
@@ -254,44 +257,15 @@ export function viennaPedestrianX(time: number) {
   return -60 + ((time * 15 + 185) % 1340);
 }
 
-function drawWatcher(g: CanvasRenderingContext2D, walk: SmokeWalk) {
-  const stride = walk.moving ? Math.sin(walk.distance / 7) : 0;
+export function drawWatcher(g: CanvasRenderingContext2D, sheet: HTMLImageElement, walk: SmokeWalk) {
+  const pose = walk.moving ? [1, 2, 3, 2][Math.floor(walk.distance / 13) % 4] : 0;
+  const width = sheet.width / 4;
+  const scale = 74 / sheet.height;
   g.save();
-  g.translate(Math.round(walk.x), 409);
-  g.scale(walk.face * 0.88, 0.88);
-  function pixels(color: string, x: number, y: number, width: number, height: number) {
-    g.fillStyle = color;
-    g.fillRect(x, y, width, height);
-  }
-  const ink = "#191727";
-  pixels("#15132d77", -15, -2, 30, 4);
-  for (const side of [-1, 1]) {
-    const foot = Math.round(side * (6 + stride * 5));
-    pixels(ink, foot - 3, -15, 6, 13);
-    pixels("#100e1c", foot - 3, -4, 9, 4);
-  }
-  g.translate(0, Math.round(Math.abs(stride) * -2));
-  pixels(ink, -13, -47, 26, 37);
-  pixels(ink, -15, -23, 30, 13);
-  pixels("#665257", -11, -45, 22, 33);
-  pixels("#807066", -13, -22, 26, 10);
-  pixels("#493940", -9, -44, 6, 32);
-  pixels("#382c35", 3, -42, 2, 30);
-  pixels("#392831", -12, -29, 24, 4);
-  pixels("#c29864", 2, -29, 4, 4);
-  pixels("#b29a7a", -13, -48, 26, 5);
-  pixels("#edbd91", -9, -65, 20, 17);
-  pixels("#af765d", -9, -65, 4, 17);
-  pixels(ink, -10, -62, 23, 3);
-  pixels(ink, -5, -62, 8, 7);
-  pixels(ink, 6, -62, 8, 7);
-  pixels("#a3b7c3", -3, -61, 3, 2);
-  pixels("#a3b7c3", 8, -61, 3, 2);
-  pixels("#f7ce99", 8, -55, 5, 3);
-  pixels(ink, 1, -51, 7, 1);
-  pixels(ink, -12, -75, 23, 11);
-  pixels("#483b48", -10, -74, 19, 6);
-  pixels("#9b6954", -11, -68, 21, 3);
-  pixels(ink, -17, -65, 34, 3);
+  g.translate(Math.round(walk.x), 404);
+  g.scale(walk.face, 1);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(sheet, pose * width, 0, width, sheet.height,
+    -width * scale / 2, -69, width * scale, 74);
   g.restore();
 }

@@ -6,6 +6,7 @@ const lines = {
   walk: "Кажется, нескольких дней здесь явно недостаточно",
   car: "Так, кажется, мне нравится этот город всё больше",
   boutique: "Ну, можно немножко пошопиться…",
+  leave: "Ладно, пойду ещё погуляю по Пекину.",
   one: "Ну что ж, вот и мой маленький сувенир из Пекина!",
   all: "Кажется, я немного пошла на широкую ногу. Красиво жить не запретишь. Жизнь одна, как говорится!",
   repeat: "Ну, кажется, я скупила почти весь магазин",
@@ -16,7 +17,6 @@ export class BeijingWalk {
   private shown = new Set<keyof typeof lines>();
   private remaining = 0;
   private gap = 0;
-  private response = "";
 
   private readonly button = document.querySelector<HTMLButtonElement>("#boutique")!;
   private readonly dialog = document.querySelector<HTMLDialogElement>("#window-display")!;
@@ -49,7 +49,8 @@ export class BeijingWalk {
     const purchase = (items: typeof dresses) => {
       for (const item of items) unlockOutfit(item.id);
       highlightWardrobe();
-      this.response = items.length === 1 ? lines.one : lines.all;
+      this.say(items.length === 1 ? lines.one : lines.all);
+      this.gap = 0;
       this.dialog.close();
     };
     buyOne.onclick = () => {
@@ -57,11 +58,16 @@ export class BeijingWalk {
     };
     buyAll.onclick = () => purchase(dresses.filter(dress => !ownsOutfit(dress.id)));
     this.dialog.querySelector<HTMLButtonElement>("#leave-shop")!.onclick = () => this.dialog.close();
+    this.dialog.addEventListener("close", () => {
+      if (!this.open && this.near && !this.phrase) {
+        this.say(lines.leave);
+        this.gap = 0;
+      }
+    });
     this.button.onclick = () => {
       if (!this.near || this.dialog.open) return;
       release();
       if (this.soldOut) {
-        this.response = "";
         if (this.phrase === lines.repeat) this.skip();
         else this.say(lines.repeat);
         return;
@@ -69,7 +75,6 @@ export class BeijingWalk {
       this.button.hidden = true;
       this.shown.add("boutique");
       this.skip();
-      this.response = "";
       selected = undefined;
       buyOne.disabled = true;
       cards.forEach((card, index) => {
@@ -95,7 +100,7 @@ export class BeijingWalk {
   }
 
   get ready() {
-    return this.shown.has("impression") && !this.phrase && !this.response && !this.open;
+    return this.shown.has("impression") && !this.phrase && !this.open;
   }
 
   reset() {
@@ -104,7 +109,7 @@ export class BeijingWalk {
     this.shown.clear();
     this.near = false;
     this.remaining = this.gap = 0;
-    this.phrase = this.response = "";
+    this.phrase = "";
   }
 
   skip() {
@@ -122,11 +127,6 @@ export class BeijingWalk {
       this.button.style.left = center + "px";
     }
     if (this.open) return;
-    if (this.response) {
-      this.say(this.response);
-      this.response = "";
-      return;
-    }
 
     this.remaining = Math.max(0, this.remaining - dt);
     if (this.remaining > 0) return;

@@ -135,6 +135,7 @@ export function toggleSound() {
     for (const track of moscowTracks) track.muted = false;
     resumeMoscow();
   }
+  if (callActive) setCallAtmosphere(true);
   return !muted;
 }
 
@@ -225,11 +226,6 @@ export function stopMagazine(immediate = false) {
   magazineTrack.pause();
   magazineTrack = undefined;
   if (cityMusic.pyongyang) setTrackLevel(cityMusic.pyongyang, 0.5);
-}
-
-export function quietPyongyang(quiet: boolean) {
-  const track = cityMusic.pyongyang;
-  if (track) setTrackLevel(track, quiet ? 0.12 : 0.5);
 }
 
 export function startCityMusic(id: "vienna" | "pyongyang") {
@@ -343,20 +339,56 @@ export function stopJazz() {
 
 const moscowTracks: HTMLAudioElement[] = [];
 let background: GainNode | undefined;
+let callActive = false;
+let interference: AudioBufferSourceNode | undefined;
+
+// Filtered static with a slow pulse and short bursts of signal loss.
+export function setCallAtmosphere(active: boolean) {
+  callActive = active;
+  if (!context || !background) return;
+  const now = context.currentTime;
+  background.gain.setTargetAtTime(active ? 0.12 : 1, now, 0.12);
+  if (!active || muted) {
+    interference?.stop();
+    interference = undefined;
+    return;
+  }
+  if (interference) return;
+  const { sampleRate } = context;
+  const buffer = context.createBuffer(1, sampleRate * 6, sampleRate);
+  const samples = buffer.getChannelData(0);
+  let rumble = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / sampleRate;
+    const noise = Math.random() - 0.5;
+    rumble += 0.012 * (noise - rumble);
+    const pulse = 0.6 + 0.4 * Math.cos(time * Math.PI);
+    const crackle = Math.sin(time * Math.PI / 2) ** 60;
+    samples[i] = rumble * pulse * 2.5 + noise * (0.009 + 0.06 * crackle);
+  }
+  interference = context.createBufferSource();
+  interference.buffer = buffer;
+  interference.loop = true;
+  interference.connect(master!);
+  interference.start();
+}
+
 let charm: AbortController | undefined;
 const excerpts = new Map<string, AudioBuffer>();
 
-function stopCharm() {
-  charm?.abort();
+export function stopCharm() {
+  if (!charm) return;
+  charm.abort();
   charm = undefined;
-  if (background && context) background.gain.setTargetAtTime(1, context.currentTime, 0.08);
+  if (!muted && !trailerPlaying && activeTracks >= 4) resumeMoscow();
 }
 
-export async function playCharm(file: string, seconds: number, button: HTMLButtonElement) {
-  if (muted || !context || !background) return;
-  stopCharm();
+export async function playCharm(file: string, seconds: number, button: HTMLButtonElement, offset = 0, loop = false) {
+  if (muted || !context || !background || callActive) return;
+  charm?.abort();
   prepareSound();
   const request = charm = new AbortController();
+  moscowTracks[3]?.pause();
   button.classList.add("playing");
   request.signal.addEventListener("abort", () => button.classList.remove("playing"), { once: true });
   try {
@@ -372,17 +404,22 @@ export async function playCharm(file: string, seconds: number, button: HTMLButto
     source.buffer = buffer;
     source.connect(gain).connect(master!);
     const now = context.currentTime;
-    const duration = Math.min(seconds, buffer.duration);
+    const duration = Math.min(seconds, buffer.duration - offset);
     gain.gain.setValueAtTime(0.68, now);
-    gain.gain.setTargetAtTime(0, now + duration - 0.2, 0.05);
-    background.gain.setTargetAtTime(0.22, now, 0.045);
+    if (loop) {
+      source.loop = true;
+      source.loopStart = offset;
+      source.loopEnd = offset + duration;
+    } else {
+      gain.gain.setTargetAtTime(0, now + duration - 0.2, 0.05);
+    }
     const stop = () => source.stop();
     request.signal.addEventListener("abort", stop, { once: true });
     source.onended = () => {
       request.signal.removeEventListener("abort", stop);
       if (charm === request) stopCharm();
     };
-    source.start(now, 0, duration);
+    source.start(now, offset, loop ? undefined : duration);
   } catch {
     if (charm === request) stopCharm();
   }
@@ -452,8 +489,10 @@ function resumeMoscow() {
   if (trailerPlaying) return;
   const celebrating = activeTracks >= 3;
   if (celebrating) moscowTracks[0].pause();
-  const playingTracks = moscowTracks.slice(celebrating ? 1 : 0, activeTracks);
+  const firstTrack = activeTracks === 5 ? 2 : celebrating ? 1 : 0;
+  const playingTracks = moscowTracks.slice(firstTrack, activeTracks);
   for (const track of playingTracks) {
+    if (charm && track === moscowTracks[3]) continue;
     track.muted = muted;
     if (!track.ended && track.paused) void track.play().catch(() => {});
   }
@@ -464,7 +503,7 @@ const strikes = [0.21, 3.91, 7.42, 10.88, 14.28, 17.63, 20.97, 24.28, 27.61, 31,
 
 export function midnightCount(elapsed: number) {
   const bells = moscowTracks[1];
-  const time = bells && !bells.paused ? bells.currentTime : elapsed;
+  const time = bells && !bells.paused && !bells.error && bells.currentTime > 0 ? bells.currentTime : elapsed;
   return strikes.filter((onset) => onset <= time).length;
 }
 
@@ -479,7 +518,7 @@ export function startMoscow(stage: number) {
     { name: "snowfall", volume: 0.456, loop: false },
     { name: "midnight", volume: 0.336, loop: false },
     { name: "bursts", volume: 0.256, loop: true },
-    { name: "new-year", volume: 0.42, loop: false },
+    { name: "new-year", volume: 0.42, loop: true },
   ];
   for (const { name, volume, loop } of tracks) {
     const track = new Audio("./sound/" + name + ".mp3");
@@ -499,10 +538,12 @@ export function startMoscow(stage: number) {
     context.createMediaElementSource(track).connect(gain).connect(background);
     moscowTracks.push(track);
   }
+  if (callActive) setCallAtmosphere(true);
   resumeMoscow();
 }
 
 export function stopMoscow() {
+  setCallAtmosphere(false);
   stopCharm();
   background?.disconnect();
   background = undefined;
