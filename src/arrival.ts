@@ -39,7 +39,7 @@ export function createArrival(speech: HTMLElement) {
     line.textContent = "Надо бы найти компанию на этот город…";
     speech.classList.add("intro");
     answers.forEach((answer, i) => {
-      answer.textContent = replies[i];
+      answer.textContent = (i === 2 ? "Даша" : "Ассистент") + " · " + replies[i];
       answer.hidden = true;
     });
   }
@@ -61,7 +61,7 @@ export function createArrival(speech: HTMLElement) {
     if (!chatting) return;
     const letters = Math.min(question.length, Math.floor((elapsed - 3.5) * 38));
     if (letters !== textLength) {
-      prompt.textContent = question.slice(0, Math.max(0, letters));
+      prompt.textContent = "Даша · " + question.slice(0, Math.max(0, letters));
       textLength = letters;
     }
     answers.forEach((answer, i) => {

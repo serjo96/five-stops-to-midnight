@@ -91,12 +91,19 @@ export function createCafe(dialog: HTMLDialogElement, speak: (lines: string[], d
 
   function showMenu() {
     choices.replaceChildren();
+    function heading(title: string) {
+      const label = document.createElement("strong");
+      label.textContent = title;
+      choices.append(label);
+    }
+    heading("Заказать");
     menu.forEach((label, index) => addChoice(label, () => {
       dessertOrder = index === 1;
       state = "waiting";
       arrival = departure = 0;
     }));
     if (introduced) {
+      heading("Спросить официанта");
       for (const topic of topics) {
         addChoice(topic.label, () => speak(topic.lines, showMenu));
       }

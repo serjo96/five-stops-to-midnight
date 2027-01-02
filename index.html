@@ -38,7 +38,7 @@
         <div class="vaso-actions"></div>
       </div>
     </dialog>
-    <button type="button" id="midnight" title="Пропустить реплику" hidden><span>Вот и полночь…</span></button>
+    <button type="button" id="midnight" title="Пропустить реплику" hidden><strong>Даша</strong><span>Вот и полночь…</span></button>
     <dialog id="korea" aria-label="Журнал Корея"></dialog>
     <div id="strike" hidden></div>
     <section id="phone" aria-label="Телефон героини" hidden>
@@ -72,15 +72,18 @@
         <article class="boarding-pass" aria-label="Электронный билет">
           <p class="booking-status">✓ Booking confirmed</p>
           <div class="booking-route">
-            <span><b>MOW</b>Moscow</span>
+            <span><b>MOW</b>Москва</span>
             <span aria-label="в">✈</span>
-            <span><b>BKK</b>Bangkok</span>
+            <span><b>BKK</b>Бангкок</span>
           </div>
           <p class="booking-passenger">Пассажир <strong>Daria</strong></p>
         </article>
       </div>
     </dialog>
+    <button id="guide" aria-label="Поговорить с гидом" aria-expanded="false" hidden></button>
     <div id="tour-actions" hidden>
+      <button id="buy-souvenir" type="button">Купить</button>
+      <button id="tourism" type="button">Спросить про туризм</button>
       <button id="smoke-break" type="button">Отойти покурить</button>
       <button id="tour-phone" type="button">Телефон</button>
       <button id="kitchen" type="button">Спросить о поездках</button>
@@ -93,7 +96,7 @@
       <select id="wardrobe" aria-label="Образ Даши" hidden>
         <option value="">Обычный</option>
       </select>
-      <button id="sound" hidden aria-label="Звук" aria-pressed="true">🔊</button>
+      <button id="sound" aria-label="Звук" aria-pressed="true">🔊</button>
       <button id="booking-alert" hidden aria-label="Новое сообщение о бронировании" aria-haspopup="dialog">
         <svg width="16" height="21" viewBox="0 0 16 21" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
           <rect x="2" y="1" width="12" height="19" rx="2" /><path d="M6 16h4" />
@@ -178,7 +181,6 @@
       <p id="result" aria-live="polite"></p>
       <button id="spin">Крутить колесо</button>
     </dialog>
-    <button id="next-city" hidden></button>
     <aside id="album-tip" hidden role="status">
       <svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true">
         <path d="M15 34V4 M4 15L15 4 26 15" fill="none" stroke="currentColor" stroke-width="3"/>
@@ -189,6 +191,7 @@
       <button id="close" aria-label="Закрыть">×</button>
       <h2></h2>
       <div id="collection" hidden></div>
+      <div id="card-pair">
       <div id="card-sheet">
       <figure>
         <img />
@@ -197,6 +200,7 @@
           <span aria-hidden="true">↗</span>
         </button>
       </figure>
+      <div id="saved-note" hidden></div>
       <section id="memory" hidden>
         <label for="recollection"></label>
         <textarea id="recollection" rows="4" placeholder="Оставь здесь небольшое воспоминание…"></textarea>
@@ -205,8 +209,11 @@
         <button>Перевернуть</button>
       </section>
       </div>
-      <p></p>
+      <button id="next-city" hidden><img alt="" /><span></span></button>
       <button id="flip-card" hidden></button>
+      <button id="edit-note" aria-label="Изменить надпись" title="Изменить надпись" hidden>✎</button>
+      </div>
+      <p></p>
       <small id="travel-hint" hidden></small>
       <button id="return-album" hidden>← Все открытки</button>
       <button id="back">Вернуться к прогулке</button>
@@ -215,7 +222,7 @@
     <dialog id="home-letter" aria-labelledby="letter-heading">
       <small>Москва · 1 января 2027</small>
       <h2 id="letter-heading" tabindex="-1" autofocus>Даша, с Новым годом!</h2>
-      <div id="letter-text" tabindex="0" role="region" aria-label="Текст поздравления">
+      <div class="letter-scroll"><div id="letter-text" tabindex="0" role="region" aria-label="Текст поздравления">
         <p>Знаю, этот год был для тебя очень разным. В нём были новые страны, удивительные знакомства, непростые события, эксперименты и множество открытий, в том числе открытий и познаний самой себя.</p>
         <p>Мне очень нравится твоя способность смотреть на мир чуть глубже, замечать то, мимо чего другие проходят, подвергать сомнению привычные представления и формировать собственное мнение.</p>
         <p>Мне нравится, что с тобой можно часами вести дискуссии на совершенно разные темы, спорить, не соглашаться друг с другом и при этом сохранять взаимное уважение и принятие. Это действительно редкое качество.</p>
@@ -230,12 +237,32 @@
         <p>Ну и, конечно, желаю тебе, чтобы в новом году было столько невероятных историй, что Netflix наконец заинтересуется экранизацией твоей жизни. Только французских режиссёров на этот раз выбирай внимательнее 😂</p>
         <p><strong>С Новым 2027 годом, Даша! 🥳🥳🥳</strong></p>
       </div>
+      <div class="letter-track" aria-hidden="true"><i></i></div></div>
       <div id="keepsakes" aria-label="Пять собранных открыток"></div>
       <div class="letter-actions">
         <button id="future" aria-haspopup="dialog">2027…</button>
+        <button id="trailer-start" aria-haspopup="dialog">А что же дальше?</button>
         <button id="home-back">На набережную</button>
         <button id="restart">Начать заново</button>
       </div>
+    </dialog>
+    <dialog id="sequel" aria-label="Трейлер Five Stops to Midnight II">
+      <button class="trailer-skip" autofocus>Пропустить</button>
+      <div class="trailer-frame">
+        <canvas width="480" height="270" aria-hidden="true"></canvas>
+        <span class="trailer-place"></span>
+        <p class="trailer-line" aria-live="polite"></p>
+      </div>
+      <div class="trailer-card" aria-live="polite"></div>
+      <section class="trailer-ending" hidden>
+        <h2 lang="en">FIVE STOPS<br>TO MIDNIGHT <b>II</b></h2>
+        <p lang="en">COMING 2028. MAYBE.</p>
+        <div class="trailer-credits" hidden>
+          <small>Бюджет сиквела пока не согласован</small>
+          <div><button class="trailer-back">Вернуться в Москву</button>
+          <button class="trailer-replay">Посмотреть ещё раз</button></div>
+        </div>
+      </section>
     </dialog>
     <dialog id="restart-confirm" aria-labelledby="restart-title">
       <h2 id="restart-title">Начать заново?</h2>
@@ -249,6 +276,14 @@
         <img src="./art/firefly.webp" loading="lazy" alt="Джазовый ансамбль, золото люстры и зелёная тайская картина. Мы вчетвером за изумрудной стойкой." />
       </div></div>
       <div class="bar-foot"><img class="firefly-card" alt="Открытка Бангкока" hidden /><div class="bar-caption" aria-live="polite" tabindex="0"></div><button id="toast" hidden>Поднять бокалы 🥂</button></div>
+    </dialog>
+    <dialog id="boroski" aria-label="J. Boroski">
+      <div class="bar-pan">
+        <div class="bar-room">
+          <img src="./art/boroski.webp" loading="lazy" alt="Сергей и Даша за столиком со свечами перед длинной стойкой J. Boroski" />
+        </div>
+      </div>
+      <div class="bar-foot"><div class="bar-caption" aria-live="polite" tabindex="0"></div></div>
     </dialog>
     <dialog id="god-bar" aria-label="G.O.D. — Genius on Drugs">
       <div class="god-stage"><canvas width="1152" height="768" aria-label="Даша и Сергей за стойкой G.O.D."></canvas></div>

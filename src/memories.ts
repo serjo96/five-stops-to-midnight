@@ -1,7 +1,6 @@
-import { route, moscow, bangkok, vienna, beijing, pyongyang } from "./city";
+import { route, bangkok, vienna, beijing, pyongyang } from "./city";
 
 const questions: Record<string, string> = {
-  [moscow.id]: "Что тебе понравилось на Патриках?",
   [bangkok.id]: "Что тебе понравилось в Бангкоке? Ради чего ты бы вернулась?",
   [vienna.id]: "Что тебе больше всего запомнилось?",
   [beijing.id]: "Что тебя здесь удивило?",

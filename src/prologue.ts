@@ -253,14 +253,16 @@ export function playPrologue() {
       const line = chapters[index].lines[lineIndex++];
       speech.hidden = !line;
       if (line !== undefined) {
-        speech.textContent = line;
+        const name = document.createElement("b");
+        name.textContent = "Даша";
+        speech.replaceChildren(name, line);
         lineUntil = now + readingTime(line);
       } else {
         end = now + pause + fadeDuration;
       }
     }
     dialog.onclick = (event) => {
-      if (event.target !== skip && !speech.hidden) nextLine(performance.now());
+      if (event.target !== skip && !(event.target instanceof Element && event.target.closest(".modal-sound")) && !speech.hidden) nextLine(performance.now());
     };
     skip.onclick = finish;
     dialog.oncancel = (event) => {

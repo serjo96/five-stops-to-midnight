@@ -45,6 +45,11 @@ select.onchange = () => {
   try { localStorage.setItem("five-stops:wearing", select.value); } catch {}
 };
 
+export function wearWinterOutfit() {
+  select.value = "";
+  select.dispatchEvent(new Event("change"));
+}
+
 export function outfitFrame(frame: number) {
   const image = images.get(select.value);
   if (!image?.naturalWidth) return;

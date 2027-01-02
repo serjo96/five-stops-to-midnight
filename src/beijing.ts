@@ -24,7 +24,7 @@ export class BeijingWalk {
   near = false;
 
   constructor(release: () => void) {
-    this.dialog.querySelector("p")!.textContent = lines.boutique;
+    this.dialog.querySelector("p")!.textContent = "Даша · " + lines.boutique;
     const buyOne = this.dialog.querySelector<HTMLButtonElement>("#buy-one")!;
     const buyAll = this.dialog.querySelector<HTMLButtonElement>("#buy-all")!;
     const list = this.dialog.querySelector(".dresses")!;

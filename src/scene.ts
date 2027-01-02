@@ -146,7 +146,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, second = false, boutiqueNear = false, chinatown = false, carTime = 0) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, follower?: { x: number; time: number }, boutiqueNear = false, chinatown = false, carTime = 0) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -166,7 +166,9 @@ export function createScene(
       companionX = x + lead;
     }
     const focus = chinatown ? x + lead / 2 : resting ? x + (finale.tree - x) / 2 : x;
-    const target = clamp(focus - W * (W < 420 ? 0.47 : 0.37), 0, width - W);
+    // Keep the rightmost ornament and its full tap area inside narrow screens.
+    const treeEdge = resting ? finale.tree + 54 - W : 0;
+    const target = clamp(focus - W * (W < 420 ? 0.47 : 0.37), treeEdge, width - W);
     camera = Number.isNaN(camera) || chinatown !== wasChinatown
       ? target
       : clamp(
@@ -340,7 +342,7 @@ export function createScene(
     let tramX = 0;
     const guideX = x + 62;
     if (riverside && life) {
-      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, waitingX, second });
+      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, waitingX, follower });
     }
     if (riverside) {
       for (const p of c.lamps) {
@@ -580,6 +582,21 @@ export function createScene(
     if (resting && seated.naturalWidth) {
       prop(seated, 9, -4, 88);
     } else if (!cafe.seated && !agent?.active) drawHero();
+    if (follower && follower.time >= 1.25 && follower.time < 4.25) {
+      const phase = follower.time - 1.25;
+      const hand = Math.round(7 * (1 - Math.cos(phase * 4)));
+      g.fillStyle = "#f7d3aa";
+      g.fillRect(10, -heroHeight + 30 + hand, 6, 5);
+      g.fillStyle = "#fff5db";
+      g.fillRect(15, -heroHeight + 29 + hand, 9, 2);
+      g.fillStyle = "#ff8042";
+      g.fillRect(23, -heroHeight + 29 + hand, 2, 2);
+      for (let i = 0; i < 3; i++) {
+        const age = (phase + i / 3) % 1;
+        g.globalAlpha = 0.5 * (1 - age);
+        light(24 + Math.sin(age * 6) * 4, -heroHeight + 29 + hand - age * 28, 5, 4, "#eee4ef");
+      }
+    }
     if (winter && !steps && !reducedMotion.matches) {
       // The exhale starts at the highest point of the breathing cycle.
       const age = (idleTime * 2.3 - Math.PI) / Math.PI;
@@ -631,6 +648,7 @@ export function createScene(
       ].map(point => ({ ...point, width: 42, height: 42 })) : [];
     return {
       guideX: toScreen(guideX),
+      guideTop: 321 * scale,
       points: hotspots.map(point => ({
         ...point,
         x: canvas.offsetLeft + point.x * scale,

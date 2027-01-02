@@ -1,4 +1,4 @@
-import { playSound, ringVasoBell, vasoParty } from "./wheel-sound";
+import { playSound, ringVasoBell, vasoParty, vasoPartyPlaying } from "./wheel-sound";
 
 const dasha = 229, host = 306, guest = 488;
 const greeting = [
@@ -18,10 +18,25 @@ const conversation = [
   { speaker: dasha, text: "Ладно, признаю, не всё так безнадёжно у вас в Бангкоке." },
 ];
 const negroni = [
-  { speaker: dasha, text: "О, хороший. Не пожалели алкоголя." },
-  { speaker: host, text: "Смотрю, с тобой можно сразу пропускать раздел с лёгкими коктейлями." },
-  { speaker: dasha, text: "Абсолютно." },
-  { speaker: dasha, text: "Негрони был хорош. Но может, закажем ещё что-нибудь другое?" },
+  [
+    { speaker: dasha, text: "О, хороший. Не пожалели алкоголя." },
+    { speaker: host, text: "Смотрю, с тобой можно сразу пропускать раздел с лёгкими коктейлями." },
+    { speaker: dasha, text: "Абсолютно." },
+  ],
+  [
+    { speaker: host, text: "Ну что, повторим?" },
+    { speaker: dasha, text: "А у нас были другие планы?" },
+  ],
+  [
+    { speaker: host, text: "Такими темпами я скоро вообще не смогу тебе ни в чём отказывать." },
+  ],
+  [
+    { speaker: dasha, text: "Так, надо запомнить, после какого негрони ты становишься таким сговорчивым." },
+  ],
+  [
+    { speaker: host, text: "Кажется, сегодня у нас с тобой особенно насыщенная культурная программа." },
+    { speaker: dasha, text: "Негрони был хорош. Но может, закажем ещё что-нибудь другое?" },
+  ],
 ];
 const specialOffer = [
   { speaker: dasha, text: "Смотри, за сто долларов можно угостить весь бар шотами, и они ещё Макарену станцуют!" },
@@ -44,15 +59,22 @@ const invitation = [
 export function drawSeatedGuest(g: CanvasRenderingContext2D, guests: HTMLImageElement, i: number, raised: boolean, nod: number) {
   const w = guests.width / 4, h = guests.height / 2;
   const sy = raised ? h : 0;
+  drawNoddingPose(g, guests, i * w, sy, w, h, nod);
+}
+
+function drawNoddingPose(
+  g: CanvasRenderingContext2D, guests: HTMLImageElement,
+  sx: number, sy: number, w: number, h: number, nod: number,
+) {
   // Keep the sprite continuous. The head sways, tapering to zero at the neck.
   const rows = 115;
   const head = 35;
   for (let row = 0; row < head; row++) {
     const shift = Math.round(nod * (head - row));
-    g.drawImage(guests, i * w, sy + row * h / rows, w, h / rows,
+    g.drawImage(guests, sx, sy + row * h / rows, w, h / rows,
       -57 + shift, row - 67, 114, 1);
   }
-  g.drawImage(guests, i * w, sy + head * h / rows, w, h * (rows - head) / rows,
+  g.drawImage(guests, sx, sy + head * h / rows, w, h * (rows - head) / rows,
     -57, head - 67, 114, rows - head);
 }
 
@@ -86,7 +108,7 @@ export function createVaso(
   let zoom = 1,
     center = 270,
     served = false,
-    hadNegroni = false,
+    negroniOrders = 0,
     offerRead = false,
     celebrated = false,
     met = false;
@@ -148,6 +170,9 @@ export function createVaso(
     change("talk");
     speaker = lines[i].speaker;
     show(lines[i].text);
+    const name = document.createElement("strong");
+    name.textContent = speaker === dasha ? "Даша" : speaker === host ? "Сергей" : "Австриец";
+    caption.prepend(name);
     caption.setAttribute("role", "button");
     caption.tabIndex = 0;
     caption.onclick = () => i + 1 < lines.length ? speak(lines, done, i + 1) : done();
@@ -165,11 +190,11 @@ export function createVaso(
     const options: [string, () => void][] = [
       ["Поговорить", () => speak(conversation, menu)],
     ];
-    if (showCompleted) options.push(["Встать", () => {
+    if (showCompleted && !met) options.push(["Встать", () => {
       sitting = false;
       walk();
     }]);
-    if (!hadNegroni) options.push(["Заказать негрони", () => change("mix")]);
+    options.push(["Заказать негрони", () => change("mix")]);
     if (!offerRead) {
       options.push(["Посмотреть меню", () => speak(specialOffer, () => {
         offerRead = true;
@@ -368,7 +393,7 @@ export function createVaso(
       g.drawImage(staff, pose * w, i * h, w, h, px - 24, 160, 48, 49);
     }
     counter();
-    const raisingGlasses = party && age > 1.2 && age < 4.5;
+    const raisingGlasses = party && age >= 1.2;
     if (party && !raisingGlasses) {
       const drinks = celebrated ? [208, 269, 386, 465] : [208, 269];
       for (const [i, px] of drinks.entries()) {
@@ -434,8 +459,13 @@ export function createVaso(
         const frame = mode === "sip" && step > 0 ? step + 5 : step;
         if (i === 1) {
           const pose = !holding ? (raised ? 3 : 0) : frame + 1;
-          g.drawImage(sergey, pose % 4 * 240, Math.floor(pose / 4) * 240,
-            240, 240, -57, -67, 114, 115);
+          const sx = pose % 4 * 240;
+          const sy = Math.floor(pose / 4) * 240;
+          if (party) {
+            drawNoddingPose(g, sergey, sx, sy, 240, 240, nod);
+          } else {
+            g.drawImage(sergey, sx, sy, 240, 240, -57, -67, 114, 115);
+          }
         } else {
           g.drawImage(toastFrames, frame * 240, 0, 240, 240, -57, -67, 114, 115);
         }
@@ -492,7 +522,9 @@ export function createVaso(
     previous = now;
     time += dt;
     age = mode === "party" ? (now - partyStart) / 1000 : age + dt;
-    if (mode === "talk" && !sitting && age >= 4.8) caption.click();
+    if (mode === "talk" && age >= Math.max(3.2, 1.2 + caption.textContent.length / 14)) {
+      caption.click();
+    }
     if (mode === "walk") {
       const dir = Number(keys.has("right")) - Number(keys.has("left"));
       if (dir) face = dir;
@@ -526,11 +558,14 @@ export function createVaso(
       if (age >= 0.55 && age - dt < 0.55) playSound("glass", 0.9);
       if (age >= 1.8) change("sip");
     } else if (mode === "sip" && age >= 1.8) {
-      speak(negroni, () => {
+      const finishDrink = () => {
         served = false;
-        hadNegroni = true;
+        negroniOrders++;
         menu();
-      });
+      };
+      const lines = negroni[negroniOrders];
+      if (lines) speak(lines, finishDrink);
+      else finishDrink();
     } else if (mode === "pause" && age >= 3.6) {
       exit.disabled = false;
       speak(invitation, () => {
@@ -542,7 +577,7 @@ export function createVaso(
       change("party");
       partyStart = now;
       vasoParty(true);
-    } else if (mode === "party" && age > partyLength) {
+    } else if (mode === "party" && age >= partyLength && !vasoPartyPlaying()) {
       showCompleted = true;
       exit.disabled = false;
       exit.hidden = false;
@@ -588,7 +623,7 @@ export function createVaso(
   function enter() {
     x = 90;
     face = 1;
-    hadNegroni = false;
+    negroniOrders = 0;
     sitting = served = met = celebrated = offerRead = false;
     center = 150;
     zoom = 1;

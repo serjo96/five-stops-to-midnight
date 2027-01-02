@@ -1,0 +1,134 @@
+#sequel {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #09090c;
+  color: #fff1d9;
+}
+#sequel[open] {
+  display: grid;
+  place-items: center;
+}
+#sequel::backdrop {
+  background: black;
+}
+#sequel .trailer-frame {
+  position: relative;
+  width: min(100vw, 154dvh);
+  aspect-ratio: 16/9;
+}
+#sequel canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.trailer-place {
+  position: absolute;
+  left: 4%;
+  top: 5%;
+  background: #171526db;
+  color: #fff0d5;
+  padding: 0.55em 0.8em;
+  border-left: 3px solid #f5b970;
+  font:
+    clamp(10px, 1.4vw, 19px)/1.5 "Press Start 2P",
+    monospace;
+}
+#sequel .trailer-line {
+  position: absolute;
+  bottom: 2%;
+  left: 4%;
+  right: 4%;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 0.4em 0.8em;
+  background: #100f19ed;
+  color: white;
+  font-size: clamp(14px, 2.3vw, 26px);
+}
+.trailer-line:empty {
+  display: none;
+}
+.trailer-skip {
+  position: absolute;
+  z-index: 1;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+}
+.trailer-card,
+.trailer-ending {
+  max-width: min(90vw, 940px);
+  text-wrap: balance;
+}
+.trailer-card {
+  font:
+    clamp(17px, 3.3vw, 42px)/1.65 "Press Start 2P",
+    monospace;
+}
+.trailer-ending h2 {
+  font-size: clamp(21px, 5vw, 66px);
+  line-height: 1.55;
+  color: #ffd59a;
+  text-shadow: 3px 4px #893e44;
+}
+.trailer-ending b {
+  color: #ff8061;
+}
+.trailer-ending p {
+  letter-spacing: 0.16em;
+  color: #f3b173;
+}
+.trailer-credits small {
+  display: block;
+  margin: 1.4em 0;
+  color: #c8bbbd;
+}
+.trailer-credits button {
+  margin: 3px;
+}
+@media (max-height: 520px) {
+  .trailer-skip {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}
+.trailer-place:empty {
+  display: none;
+}
+#sequel canvas {
+  image-rendering: auto;
+}
+@media (max-aspect-ratio: 4/3) {
+  .trailer-place {
+    top: auto;
+    bottom: calc(100% + 12px);
+    font-size: clamp(10px, 2.6vw, 16px);
+  }
+  #sequel .trailer-line {
+    top: calc(100% + 12px);
+    bottom: auto;
+    font-size: clamp(16px, 4vw, 22px);
+    line-height: 1.45;
+  }
+}
+@media (min-aspect-ratio: 4/3) and (max-height: 540px) {
+  #sequel .trailer-frame {
+    width: min(100vw, 144dvh);
+  }
+  .trailer-place {
+    top: 8%;
+    font-size: 11px;
+  }
+  #sequel .trailer-line {
+    font-size: clamp(14px, 2vw, 18px);
+  }
+}

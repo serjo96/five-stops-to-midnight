@@ -1,7 +1,7 @@
 import { updateVienna, stopVienna, startVienna } from "./vienna";
 import { renderJazz } from "./firefly";
 
-type Effect = "rewind" | "shaker" | "click" | "shipBell" | "bell" | "glass" | "phone";
+type Effect = "impact" | "rewind" | "shaker" | "click" | "shipBell" | "bell" | "glass" | "phone";
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
 let sceneVolume = 1;
@@ -11,7 +11,7 @@ const playing = new Set<AudioBufferSourceNode>();
 
 // Build each effect once, then reuse its samples for every strike.
 function synthesize(audio: AudioContext, effect: Effect) {
-  const duration = { rewind: 2.8, shaker: 0.8, click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
+  const duration = { impact: 1.1, rewind: 2.8, shaker: 0.8, click: 0.055, shipBell: 2.6, bell: 1.6, glass: 1.25, phone: 0.7 }[effect];
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(duration * rate), rate);
   const samples = buffer.getChannelData(0);
@@ -22,7 +22,13 @@ function synthesize(audio: AudioContext, effect: Effect) {
       samples[i] += volume * Math.sin(2 * Math.PI * frequency * t) * Math.exp(-t / decay);
     }
   };
-  if (effect === "shaker") {
+  if (effect === "impact") {
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      samples[i] = Math.exp(-5*t) * Math.sin(2*Math.PI*(46*t + 7*(1-Math.exp(-12*t)))) * .68
+        + (Math.random()-.5) * Math.exp(-25*t) * .32;
+    }
+  } else if (effect === "shaker") {
     let last = 0;
     for (let i = 0; i < samples.length; i++) {
       const noise = Math.random() - 0.5;
@@ -112,8 +118,13 @@ export function stopSound() {
 
 export function toggleSound() {
   muted = !muted;
+  for (const track of foreground) track.muted = muted;
   if (muted) {
     stopCharm();
+    stopBeijing();
+    pauseIntro();
+    prologueTrack?.pause();
+    stopJazz();
     stopSound();
     stopStreet();
     stopVienna();
@@ -127,9 +138,13 @@ export function toggleSound() {
   return !muted;
 }
 
+const foreground = new Set<HTMLAudioElement>();
+
 export function playAgentTheme() {
   if (muted) return;
   const track = new Audio("./sound/agent.mp3");
+  foreground.add(track);
+  track.onpause = () => foreground.delete(track);
   track.volume = 0.55;
   void track.play().catch(() => {});
   return track;
@@ -338,7 +353,8 @@ function stopCharm() {
 }
 
 export async function playCharm(file: string, seconds: number, button: HTMLButtonElement) {
-  if (muted || charm || !context || !background) return;
+  if (muted || !context || !background) return;
+  stopCharm();
   prepareSound();
   const request = charm = new AbortController();
   button.classList.add("playing");
@@ -373,14 +389,14 @@ export async function playCharm(file: string, seconds: number, button: HTMLButto
 }
 let snowfallGain: AudioParam | undefined;
 let activeTracks = 0;
-const snowfallFade = 6;
+const snowfallFade = 3;
 let snowfallTime = 0;
 let snowfallStall = 0;
 
 export function snowfallWalk(distance: number, speed: number, dt: number) {
   const track = moscowTracks[0];
   const duration = track?.duration || 41;
-  const arrival = duration - snowfallFade;
+  const arrival = Math.min(duration - snowfallFade, 29);
   // Follow the recording while it advances. A failed or stalled track must
   // not hold the story at the same position indefinitely.
   if (track && track.currentTime > snowfallTime) {
@@ -393,7 +409,7 @@ export function snowfallWalk(distance: number, speed: number, dt: number) {
   if (track && time >= arrival && snowfallGain && context) {
     const now = context.currentTime;
     snowfallGain.setValueAtTime(snowfallGain.value, now);
-    snowfallGain.linearRampToValueAtTime(0, now + Math.max(0, duration - time));
+    snowfallGain.linearRampToValueAtTime(0, now + Math.max(0, arrival + snowfallFade - time));
     snowfallGain = undefined;
   }
   const walk = distance / speed / 4;
@@ -404,10 +420,36 @@ export function snowfallWalk(distance: number, speed: number, dt: number) {
   const pauseLength = departures[leg + 1] - departures[leg] - walk;
   const stop = elapsed >= walk && pauseLength > 0 ? leg : -1;
   const pauseFraction = stop < 0 ? 0 : (elapsed - walk) / pauseLength;
-  return { progress, stop, pauseFraction, finished: track?.ended || time >= duration };
+  return { progress, stop, pauseFraction, finished: track?.ended || time >= arrival + snowfallFade };
+}
+
+let trailerPlaying = false;
+
+export function trailerAudio() {
+  trailerPlaying = true;
+  prepareSound();
+  stopCharm();
+  for (const track of moscowTracks) track.pause();
+  const score = new Audio("./sound/agent.mp3");
+  foreground.add(score);
+  score.loop = true;
+  score.volume = 0.42;
+  score.muted = muted;
+  void score.play().catch(() => {});
+  return {
+    score,
+    close() {
+      foreground.delete(score);
+      score.pause();
+      stopSound();
+      trailerPlaying = false;
+      resumeMoscow();
+    },
+  };
 }
 
 function resumeMoscow() {
+  if (trailerPlaying) return;
   const celebrating = activeTracks >= 3;
   if (celebrating) moscowTracks[0].pause();
   const playingTracks = moscowTracks.slice(celebrating ? 1 : 0, activeTracks);
@@ -514,6 +556,10 @@ export function stopVasoSound() {
 export function ringVasoBell() {
   for (const track of roomTracks) track.pause();
   playSound("shipBell");
+}
+
+export function vasoPartyPlaying() {
+  return Boolean(partyTrack && !partyTrack.paused && !partyTrack.ended);
 }
 
 export function vasoParty(active: boolean) {
