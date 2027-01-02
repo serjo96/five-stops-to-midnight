@@ -79,6 +79,12 @@ export function createTrailer(
     credits = el(".trailer-credits");
   const skip = el<HTMLButtonElement>(".trailer-skip"),
     back = el<HTMLButtonElement>(".trailer-back");
+  const viewport = el(".credits-window");
+  const roll = el(".credits-roll");
+  const controls = el(".credits-controls");
+  const farewell = el(".credits-farewell");
+  const fast = el<HTMLButtonElement>(".credits-fast");
+
   const canvas = el<HTMLCanvasElement>("canvas");
   const art = trailerArt(canvas);
   canvas.width = 960;
@@ -94,11 +100,59 @@ export function createTrailer(
     audio?.close();
     audio = undefined;
   }
+  function showCredits() {
+    cancelAnimationFrame(animation);
+    frame.hidden = card.hidden = ending.hidden = skip.hidden = true;
+    credits.hidden = false;
+    controls.hidden = viewport.hidden = false;
+    farewell.hidden = true;
+    fast.setAttribute("aria-pressed", "false");
+    fast.textContent = "Ускорить";
+    fast.focus();
+    const duration = 38000;
+    let elapsed = 0;
+    let previous = performance.now();
+
+    function scroll(now: number) {
+      const speed = fast.getAttribute("aria-pressed") === "true" ? 4 : 1;
+      elapsed += Math.max(0, now - previous) * speed;
+      previous = now;
+      const progress = Math.min(1, elapsed / duration);
+      const start = viewport.clientHeight * 0.22;
+      roll.style.transform = `translateY(${start - progress * (roll.offsetHeight + start)}px)`;
+      if (audio) audio.score.volume = 0.42 * Math.min(1, (1 - progress) * 15);
+      if (progress === 1) {
+        finishCredits();
+        return;
+      }
+      animation = requestAnimationFrame(scroll);
+    }
+    scroll(previous);
+  }
+
+  function finishCredits() {
+    cancelAnimationFrame(animation);
+    audio?.score.pause();
+    controls.hidden = viewport.hidden = true;
+    farewell.hidden = false;
+    if (controls.contains(document.activeElement) || document.activeElement === document.body) {
+      back.focus();
+    }
+  }
+
+  fast.onclick = () => {
+    const accelerated = fast.getAttribute("aria-pressed") !== "true";
+    fast.setAttribute("aria-pressed", String(accelerated));
+    fast.textContent = accelerated ? "Обычная скорость" : "Ускорить";
+  };
+  el(".credits-skip").onclick = finishCredits;
+
   function play() {
     stop();
     art.load();
 
     if (!dialog.open) dialog.showModal();
+    credits.hidden = true;
     skip.hidden = false;
     skip.focus();
     audio = trailerAudio();
@@ -107,7 +161,6 @@ export function createTrailer(
     function paint(now: number) {
       let t = (now - start) / 1000;
       if (t >= 5 && art.failed()) {
-        stop();
         card.hidden = false;
         setText(card, "Не удалось загрузить кадры трейлера.");
         return;
@@ -124,7 +177,7 @@ export function createTrailer(
       frame.hidden = !inCity;
       ending.hidden = t < finale + 4.9;
       card.hidden = inCity || !ending.hidden;
-      credits.hidden = t < finale + 7.3;
+
       if (inCity) {
         let index = 0;
         while (index + 1 < locations.length && t >= locations[index + 1].at)
@@ -142,24 +195,18 @@ export function createTrailer(
         setText(card, title);
         card.style.opacity = String(Math.min(1, t * 1.6));
       }
-      if (audio)
-        audio.score.volume =
-          0.42 * Math.min(1, Math.max(0, (finale + 7.8 - t) / 2));
       if (t < finale + 8.3) animation = requestAnimationFrame(paint);
-      else {
-        audio?.score.pause();
-        skip.hidden = true;
-        if (
-          document.activeElement === skip ||
-          document.activeElement === document.body
-        )
-          back.focus();
-      }
+      else showCredits();
     }
     paint(start);
   }
-  skip.onclick = back.onclick = () => dialog.close();
-  el(".trailer-replay").onclick = play;
+  skip.onclick = showCredits;
+  back.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (credits.hidden) showCredits();
+    else if (!viewport.hidden) finishCredits();
+  });
   dialog.addEventListener("close", () => {
     stop();
     returnFocus();

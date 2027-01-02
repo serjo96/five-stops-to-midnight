@@ -1188,7 +1188,7 @@ async function run() {
   }
   get("#home-back").onclick = () => letter.close();
   const restart = get<HTMLDialogElement>("#restart-confirm");
-  get("#album-restart").onclick = () => restart.showModal();
+  get("#album-restart").onclick = get(".trailer-restart").onclick = () => restart.showModal();
   get("#cancel-restart").onclick = () => restart.close();
   function stopCityAudio() {
     stopSound();
@@ -1230,6 +1230,7 @@ async function run() {
     if (!restart.open) return;
     draw = scene;
     restart.close();
+    trailer.close();
     dialog.close();
     letter.close();
     resetJourney();
