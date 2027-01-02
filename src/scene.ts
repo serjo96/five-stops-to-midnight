@@ -4,7 +4,7 @@ import { outfitFrame } from "./wardrobe";
 import { poster, posterX, posterY, type Agent } from "./agent";
 import { drawCityLife, points, type loadCityLife } from "./city-life";
 import { magazine } from "./korea";
-import { stops } from "./pyongyang";
+import { stops, ashBinX, type SmokeWalk } from "./pyongyang";
 import { playVienna } from "./wheel-sound";
 import { treeCharms } from "./finale";
 import { hotel, drawBangkok, type loadBangkokArt } from "./bangkok";
@@ -146,7 +146,7 @@ export function createScene(
     g.drawImage(img, -Math.round(w / 2), -h, w, h);
     g.restore();
   }
-  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, waitingX?: number, follower?: { x: number; time: number }, boutiqueNear = false, chinatown = false, carTime = 0) => {
+  return (x: number, face: number, steps: number, t: number, dt: number, highlight: boolean, home: boolean, fireworksTime: number | null, cafe: Cafe, tableHighlight: boolean, resting: boolean, agent?: Agent, companionX?: number, walk?: SmokeWalk, boutiqueNear = false, chinatown = false, carTime = 0) => {
     const width = home ? finale.width : c.width;
     const patriki = winter && !home;
     const W = Math.round((450 * canvas.clientWidth) / innerHeight);
@@ -340,11 +340,19 @@ export function createScene(
     g.translate(-left, 0);
     let passingCar: number | undefined;
     let tramX = 0;
-    const guideX = x + 62;
-    if (riverside && life) {
-      drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, waitingX, follower });
-    }
+    const guideX = walk?.guideX ?? x + 62;
     if (riverside) {
+      if (life) drawCityLife(g, life, cityTime, left, W, light, undefined, { x: guideX, face, steps, walk });
+      light(ashBinX, 390, 17, 4, "#17132dc0");
+      g.fillStyle = "#222535";
+      g.fillRect(ashBinX - 10, 363, 20, 27);
+      g.fillStyle = "#556170";
+      g.fillRect(ashBinX - 8, 365, 15, 22);
+      g.fillStyle = "#95a4ac";
+      g.fillRect(ashBinX - 7, 366, 2, 20);
+      g.fillRect(ashBinX - 11, 360, 22, 4);
+      g.fillStyle = "#181a24";
+      g.fillRect(ashBinX - 7, 360, 14, 2);
       for (const p of c.lamps) {
         light(p, 385, 33, 6, "#30253a99");
         prop(a.lamp, p, 385, 143);
@@ -582,19 +590,34 @@ export function createScene(
     if (resting && seated.naturalWidth) {
       prop(seated, 9, -4, 88);
     } else if (!cafe.seated && !agent?.active) drawHero();
-    if (follower && follower.time >= 1.25 && follower.time < 4.25) {
-      const phase = follower.time - 1.25;
-      const hand = Math.round(7 * (1 - Math.cos(phase * 4)));
+    if (walk?.smokingTime) {
+      const phase = walk.smokingTime % 1.8;
+      const raise = Math.min(1, phase / 0.4, Math.max(0, (1.4 - phase) / 0.45));
+      const handY = Math.round(-heroHeight + 45 - raise * 27);
+      const handX = Math.round(21 - raise * 12);
+      g.strokeStyle = "#2e1f35";
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(12, -heroHeight + 36);
+      g.lineTo(19, -heroHeight + 48);
+      g.lineTo(handX, handY);
+      g.stroke();
       g.fillStyle = "#f7d3aa";
-      g.fillRect(10, -heroHeight + 30 + hand, 6, 5);
+      g.fillRect(handX - 2, handY - 3, 6, 6);
       g.fillStyle = "#fff5db";
-      g.fillRect(15, -heroHeight + 29 + hand, 9, 2);
+      g.fillRect(handX + 3, handY - 2, 10, 2);
       g.fillStyle = "#ff8042";
-      g.fillRect(23, -heroHeight + 29 + hand, 2, 2);
-      for (let i = 0; i < 3; i++) {
-        const age = (phase + i / 3) % 1;
-        g.globalAlpha = 0.5 * (1 - age);
-        light(24 + Math.sin(age * 6) * 4, -heroHeight + 29 + hand - age * 28, 5, 4, "#eee4ef");
+      g.fillRect(handX + 12, handY - 2, 2, 2);
+      for (let i = 0; i < 5; i++) {
+        const age = (phase + i / 5) % 1;
+        g.globalAlpha = 0.65 * (1 - age);
+        light(handX + 14 + Math.sin(age * 6) * 5, handY - 3 - age * 36, 4 + age * 6, 5, "#eee4ef");
+      }
+      g.globalAlpha = 1;
+      if (phase > 0.9) {
+        const puff = (phase - 0.9) / 0.9;
+        g.globalAlpha = 0.7 * (1 - puff);
+        light(10 + puff * 28, -heroHeight + 17 - puff * 12, 6 + puff * 12, 5 + puff * 6, "#fff5ee");
       }
     }
     if (winter && !steps && !reducedMotion.matches) {
@@ -639,8 +662,8 @@ export function createScene(
         { x: 365 - left, y: 324, width: 125, height: 88 },
         { x: 415 - shift, y: 177, width: 98, height: 148 },
         { x: 550 - shift, y: 282, width: 120, height: 56 },
-        { x: 700 - shift, y: 145, width: 70, height: 220 },
-        { x: 1050 - ((cityTime * 15) % 1360) - left, y: 358, width: 48, height: 72 },
+        { x: 700 - shift, y: 175, width: 70, height: 220 },
+        { x: stops[4].near - left, y: 308, width: 48, height: 72 },
         { x: magazine.x - left, y: 420, width: 48, height: 48 },
       ].map((point, i) => ({ ...point, name: stops[i]?.name ?? magazine.name })) : vienna ? [
         { name: "Витрина галереи", x: 645 - sx, y: 231 },

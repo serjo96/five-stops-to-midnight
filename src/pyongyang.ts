@@ -100,3 +100,84 @@ export const stops = [
     ],
   },
 ];
+
+export function groupPosition(time: number) {
+  const cycle = time % 38;
+  const progress = Math.min(
+    1,
+    Math.max(0, (cycle - 4) / 13),
+    Math.max(0, (36 - cycle) / 13),
+  );
+  return 185 * progress * progress * (3 - 2 * progress);
+}
+
+export const ashBinX = 852;
+const smokingSpot = ashBinX + 27;
+const smokingDuration = 3.6;
+
+export class SmokeWalk {
+  private phase: "crowd" | "approach" | "out" | "smoke" | "back" | "return" = "crowd";
+  private start = 0;
+  private home = 0;
+  private direction = 1;
+  private destination = smokingSpot;
+  private reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  tourTime = 0;
+  x = 610;
+  face = 1;
+  distance = 0;
+  moving = false;
+  smokingTime = 0;
+
+  get active() {
+    return this.phase !== "crowd";
+  }
+
+  get guideX() {
+    return this.active ? this.start + 62 : undefined;
+  }
+
+  begin(heroX: number) {
+    if (this.active) return;
+    this.start = heroX;
+    this.home = this.x;
+    this.destination = Math.abs(heroX - smokingSpot) < 40 ? ashBinX - 27 : smokingSpot;
+    this.direction = heroX < this.destination ? 1 : -1;
+    this.phase = "approach";
+  }
+
+  update(dt: number, heroX: number): number {
+    const previous = this.x;
+    if (this.phase === "crowd") {
+      if (!this.reduced) this.tourTime += dt;
+      this.x = 610 + groupPosition(this.tourTime);
+    } else if (this.phase === "approach") {
+      const target = this.start - this.direction * 52;
+      this.x = approach(this.x, target, 195 * dt);
+      if (this.x === target) this.phase = "out";
+    } else if (this.phase === "out" || this.phase === "back") {
+      const going = this.phase === "out";
+      const target = going ? this.destination : this.start;
+      heroX = approach(heroX, target, 145 * dt);
+      this.x = heroX - this.direction * 52;
+      if (heroX === target) this.phase = going ? "smoke" : "return";
+    } else if (this.phase === "smoke") {
+      this.smokingTime += dt;
+      if (this.smokingTime >= smokingDuration) {
+        this.smokingTime = 0;
+        this.phase = "back";
+      }
+    } else {
+      this.x = approach(this.x, this.home, 195 * dt);
+      if (this.x === this.home) this.phase = "crowd";
+    }
+    this.moving = this.x !== previous;
+    if (this.moving) this.face = Math.sign(this.x - previous);
+    this.distance += Math.abs(this.x - previous);
+    return heroX;
+  }
+}
+
+function approach(x: number, target: number, step: number) {
+  return Math.abs(target - x) <= step ? target : x + Math.sign(target - x) * step;
+}

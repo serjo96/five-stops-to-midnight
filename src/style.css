@@ -1322,7 +1322,7 @@ body.agent { background: #070811; }
   .breath { opacity: 0; }
 }
 
-.finale-locked :is(nav, #album, #album-tip, #wardrobe, #action, #walk-on, #charms) {
+.finale-locked :is(nav, #album, #wardrobe, #action, #walk-on, #charms) {
   display: none;
 }
 #tree-letter, #walk-on {
@@ -1774,7 +1774,7 @@ body.agent { background: #070811; }
   position: absolute;
   left: 50%;
   top: 12px;
-  transform: translate(calc(-50% - var(--point-inset)), -50%);
+  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
   width: 26px;
@@ -2143,33 +2143,6 @@ body.agent { background: #070811; }
   max-width: 100%;
   font-size: clamp(12px, 3vw, 15px);
 }
-#album-tip {
-  position: fixed;
-  z-index: 5;
-  width: min(290px, 90vw);
-  padding: 10px 14px;
-  background: #171634f2;
-  color: #ffda90;
-  text-align: left;
-  line-height: 1.4;
-  font-size: 14px;
-  border: 1px solid #aa895b;
-  pointer-events: none;
-}
-#album-tip svg {
-  position: absolute;
-  bottom: 100%;
-  right: var(--arrow);
-  transform: translateX(50%);
-  filter: drop-shadow(1px 2px 1px #121533);
-}
-#album.reminder { animation: album-pulse .85s ease-in-out 5; }
-@keyframes album-pulse {
-  50% { border-color: #ffda90; box-shadow: 0 0 16px #ffbe44; background: #594028; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #album.reminder { animation: none; border-color: #ffda90; }
-}
 #postcard.reading #card-sheet {
   display: grid;
   width: min(100%, 340px, 44dvh);
@@ -2324,6 +2297,17 @@ body.agent { background: #070811; }
 [data-city="pyongyang"] [data-point]:not([data-magazine])::after {
   display: none;
 }
+[data-city="pyongyang"] [data-point]:not([data-magazine])::before {
+  content: "!";
+  background: #ded6c8;
+}
+[data-city="pyongyang"] [data-point]:not([data-magazine]).near::before {
+  background: #ffdc92;
+}
+[data-city="pyongyang"] [data-point]:disabled {
+  opacity: 1;
+  pointer-events: none;
+}
 [data-city="pyongyang"] [data-point]:not([data-magazine]):is(:focus-visible,:hover)::after {
   display: block;
 }
@@ -2395,6 +2379,29 @@ body.agent #sound { margin-left: auto; }
   box-shadow: none;
   padding: 0;
   z-index: 1;
+  filter: drop-shadow(0 0 5px #ffda9080);
+}
+#guide span {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  width: 38px;
+  line-height: 22px;
+  color: #34223c;
+  background: #ffdc92;
+  border: 2px solid #493557;
+  border-radius: 12px;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+#guide span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top-color: #ffdc92;
 }
 #guide:is(:hover, :focus-visible) { outline: 2px solid #ffda90; outline-offset: 2px; }
 #coffee-table:disabled { opacity: 1; pointer-events: none; }
@@ -2417,16 +2424,6 @@ body.agent #sound { margin-left: auto; }
 #cafe-menu div > strong:not(:first-child) ~ button:hover { background: #663f4d; }
 
 /* Postcards */
-.album-tip-visible header::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background: #360b1fd6;
-  z-index: 3;
-}
-.album-tip-visible header { z-index: 4; }
-.album-tip-visible :is(#album, #sound) { position: relative; z-index: 4; }
-.album-tip-visible #album { box-shadow: 0 0 0 3px #ffda90, 0 0 20px #ffbe44; }
 #postcard::backdrop { background: #360b1fd6; }
 #postcard { touch-action: pan-y; }
 @media (max-height: 520px), (max-width: 720px) {
@@ -2477,7 +2474,6 @@ body.agent #sound { margin-left: auto; }
   #wardrobe:not([hidden]) { position: absolute; top: calc(100% + 8px); right: 0; max-width: 55vw; margin: 0; }
   #wardrobe:not([hidden]) + #sound { margin-left: auto; }
   #album { gap: 6px; }
-  #album-tip { max-width: 90vw; }
   #vaso .vaso-sound { right: 4%; top: calc(4% + 50px); }
 }
 @media (max-width: 360px) {

@@ -424,13 +424,13 @@ export async function playRestaurant(
     function showTerraceLine() {
       const line = terraceLines[page];
       say(line);
-      nextLineAt = age + Math.max(3.2, 1.2 + line[1].length / 14);
+      nextLineAt = age + Math.max(2.9, 1.1 + line[1].length / 15.5);
     }
     function advance() {
       if (!seated || caption.disabled || closing) return;
       if (++page === 5) {
         caption.hidden = caption.disabled = true;
-        pauseUntil = age + 1.25;
+        pauseUntil = age + 1.05;
       } else if (page < terraceLines.length) {
 
         showTerraceLine();
@@ -439,7 +439,7 @@ export async function playRestaurant(
         closing = true;
         handoff = age;
         caption.hidden = true;
-        window.setTimeout(resolve, reduced ? 100 : 1500);
+        window.setTimeout(resolve, reduced ? 100 : 1350);
       }
     }
     room.onclick = (event) => {
@@ -455,7 +455,7 @@ export async function playRestaurant(
     };
     function frame(now: number) {
       if (!room.open) return;
-      age += Math.max(0, Math.min(0.08, (now - previous) / 1000));
+      age += Math.max(0, Math.min(0.08, (now - previous) / 1000) * (seated ? 1 : 1.1));
       previous = now;
       // Resolve the small facial features at twice the elevator's logical resolution.
       const h = seated ? 450 : 900;
@@ -477,15 +477,15 @@ export async function playRestaurant(
       if (seated) {
         g.imageSmoothingEnabled = true;
         const ratio = room.clientHeight / h;
-        const top = h * 0.25;
+        const top = h * 0.16;
         const scale = Math.min(
           w / (roof.width * 0.83),
-          (h - top) / roof.height,
+          (h - 2 * top) / roof.height,
         );
         const rw = roof.width * scale;
         const rh = roof.height * scale;
         const left = (w - rw) / 2;
-        const y = Math.max(top, (h - rh) / 2);
+        const y = (h - rh) / 2;
         g.clearRect(0, 0, w, h);
         g.drawImage(roof, left, y, rw, rh);
         g.save();
@@ -497,8 +497,8 @@ export async function playRestaurant(
           drawSoup(g, 326, 149, age + 0.7);
         }
         if (handoff) {
-          const transfer = reduced ? 1 : Math.min(1, (age - handoff) / 1.1);
-          const zoom = Math.min(1, Math.max(0, (age - handoff - 1.1) / 0.4));
+          const transfer = reduced ? 1 : Math.min(1, (age - handoff) / 1);
+          const zoom = Math.min(1, Math.max(0, (age - handoff - 1) / 0.35));
           const size = 62 + zoom * 240;
           const x = (409 - 222 * transfer) * (1 - zoom) + 300 * zoom;
           const cy = (145 - 32 * Math.sin(transfer * Math.PI)) * (1 - zoom) + 200 * zoom;
